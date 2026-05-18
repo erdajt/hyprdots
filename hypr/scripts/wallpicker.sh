@@ -28,14 +28,12 @@ WALLPAPER_DIR="${WALL_DIRS[$THEME]:-$HOME/Wallpapers}"
 [[ -d "$WALLPAPER_DIR" ]] || WALLPAPER_DIR="$HOME/Wallpapers"
 WOFI_STYLE="${WOFI_THEME[$THEME]:-$HOME/.config/wofi/themes/active.css}"
 WOFI_CONF="$HOME/.config/wofi/wallpaper.conf"
-THUMB_SIZE="300x169"
 
 mkdir -p "$CACHE_DIR"
 chmod 700 "$CACHE_DIR"
 
 check_deps() {
     local missing=()
-    command -v magick >/dev/null || missing+=("imagemagick")
     command -v wofi >/dev/null || missing+=("wofi")
     command -v swaybg >/dev/null || missing+=("swaybg")
 
@@ -80,22 +78,18 @@ generate_fallback_menu() {
 }
 
 gen_image_menu() {
-    echo "img:random|Random Wallpaper"
+    echo "Random Wallpaper|random"
     for img in "${FILES[@]}"; do
-        thumb="${CACHE_DIR}/$(echo -n "$img" | md5sum | cut -d' ' -f1).png"
-        if [ ! -f "$thumb" ] || [ "$img" -nt "$thumb" ]; then
-            magick convert "$img" -thumbnail "$THUMB_SIZE" -gravity center -extent "$THUMB_SIZE" -quality 90 -strip "$thumb" || continue
-        fi
-        echo "img:${thumb}|$(basename "$img")"
+        echo "$(basename "$img")|$img"
     done
 }
 
 select_wallpaper() {
-    local -a wofi_args=(--show dmenu --allow-images --image-size "$THUMB_SIZE" --allow-markup --columns 3 --width 1000 --height 420 --prompt "Wallpaper")
+    local -a wofi_args=(--show dmenu --allow-markup --columns 1 --width 800 --height 400 --prompt "Wallpaper")
     [[ -f "$WOFI_CONF" ]] && wofi_args+=(--conf "$WOFI_CONF")
     [[ -f "$WOFI_STYLE" ]] && wofi_args+=(--style "$WOFI_STYLE")
 
-    if gen_image_menu | wofi "${wofi_args[@]}"; then
+    if gen_image_menu | cut -d'|' -f1 | wofi "${wofi_args[@]}"; then
         return 0
     fi
 
@@ -104,12 +98,12 @@ select_wallpaper() {
 
 apply_wallpaper() {
     local choice="$1" selected
-    if [[ "$choice" == "Random Wallpaper" || "$choice" == "img:random|Random Wallpaper" ]]; then
+    if [[ "$choice" == "Random Wallpaper" || "$choice" == "random" ]]; then
         [[ ${#FILES[@]} -gt 0 ]] || return
         choice="${FILES[RANDOM % ${#FILES[@]}]}"
     else
         for img in "${FILES[@]}"; do
-            if [[ "$(basename "$img")" == "${choice#img:*|}" ]]; then
+            if [[ "$(basename "$img")" == "$choice" ]]; then
                 choice="$img"
                 break
             fi
