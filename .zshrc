@@ -18,6 +18,11 @@ HIST_STAMPS="dd.mm.yyyy"
 DISABLE_AUTO_TITLE="true"
 export LANG=en_US.UTF-8
 
+# Local PostgreSQL connection defaults
+export PGHOST="${PGHOST:-127.0.0.1}"
+export PGUSER="${PGUSER:-erdajt}"
+export PGDATABASE="${PGDATABASE:-erdajt}"
+
 # editor for local and remote sessions
 if [[ -n $SSH_CONNECTION ]]; then
   export EDITOR='nvim'
