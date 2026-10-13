@@ -23,9 +23,15 @@ window-padding-x = 0
 window-padding-y = 0
 window-padding-balance = true
 maximize = true
-background-opacity = 0.95
+background-opacity = 0.90
 background-opacity-cells = true
 window-inherit-font-size = false
+
+# Reload also clears any manual zoom, so font-size changes take effect.
+keybind = ctrl+shift+,=reload_config
+keybind = chain=reset_font_size
+keybind = ctrl+0=reload_config
+keybind = chain=reset_font_size
 
 # Ghostty uses a byte limit rather than Alacritty's 5000-line history limit.
 scrollback-limit = 10000000
