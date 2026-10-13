@@ -1,0 +1,55 @@
+# Match the preferred Alacritty font and SemiBold Italic text style.
+font-family = CaskaydiaCove Nerd Font
+font-family-bold = CaskaydiaCove Nerd Font
+font-family-italic = CaskaydiaCove Nerd Font
+font-family-bold-italic = CaskaydiaCove Nerd Font
+font-style = SemiBold Italic
+font-style-bold = Bold
+font-style-italic = Italic
+font-style-bold-italic = Bold Italic
+font-size = 24
+working-directory = home
+window-inherit-working-directory = false
+
+# Use normal hinting rather than light hinting, with antialiasing enabled.
+freetype-load-flags = hinting,no-light,no-force-autohint,no-monochrome
+
+# Colors follow the existing desktop theme switcher.
+config-file = themes/active.conf
+
+# Window settings migrated from Alacritty.
+window-decoration = none
+window-padding-x = 0
+window-padding-y = 0
+window-padding-balance = true
+maximize = true
+background-opacity = 0.95
+background-opacity-cells = true
+window-inherit-font-size = false
+
+# Ghostty uses a byte limit rather than Alacritty's 5000-line history limit.
+scrollback-limit = 10000000
+scroll-to-bottom = no-keystroke,no-output
+scrollbar = never
+mouse-scroll-multiplier = 3
+mouse-hide-while-typing = true
+
+# Keep the block cursor even at the shell prompt.
+cursor-style = block
+cursor-style-blink = false
+shell-integration-features = no-cursor
+
+copy-on-select = clipboard
+confirm-close-surface = false
+resize-overlay = never
+desktop-notifications = false
+app-notifications = false
+notify-on-command-finish = never
+notify-on-command-finish-action = no-bell,no-notify
+bell-features = no-system,no-audio,no-attention,no-title,no-border
+clipboard-paste-protection = false
+clipboard-read = deny
+selection-word-chars = ",│`|:\"' ()[]{}<>\\t"
+
+# Super+Shift+A/D are implemented through Hyprland and manage.py.
+# Ghostty has no external-command keybinding action.
