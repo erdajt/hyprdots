@@ -27,5 +27,5 @@ cursor = "#f4b8c6"
 text = "#1f1d2e"
 
 [colors.selection]
-background = "#1f1d2e"
+background = "#26233a"
 text = "#e0def4"
