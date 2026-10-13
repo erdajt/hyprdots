@@ -6,21 +6,16 @@ STATE_FILE="$HOME/.config/hypr/.theme-state"
 NVIM_THEME_FILE="$HOME/.config/nvim/.theme"
 WALL_STATE="$HOME/.config/hypr/.wallpaper-state"
 
-ALACRITTY_ACTIVE="$HOME/.config/alacritty/themes/active.toml"
+source "$(dirname -- "${BASH_SOURCE[0]}")/terminal.sh"
 WAYBAR_ACTIVE="$HOME/.config/waybar/themes/active.css"
 WOFI_ACTIVE="$HOME/.config/wofi/themes/active.css"
 HYPR_ACTIVE="$HOME/.config/hypr/themes/active.conf"
 DUNST_ACTIVE="$HOME/.config/dunst/dunstrc"
 
-declare -A ALACRITTY_THEME=(
-    [everforest]="$HOME/.config/alacritty/themes/everforest.toml"
-    [tokyo-night]="$HOME/.config/alacritty/themes/tokyo-night.toml"
-    [tokyo-dracula]="$HOME/.config/alacritty/themes/tokyo-dracula.toml"
-    [dracula]="$HOME/.config/alacritty/themes/dracula.toml"
-    [nord]="$HOME/.config/alacritty/themes/nord.toml"
-    [catppuccin-mocha]="$HOME/.config/alacritty/themes/catppuccin-mocha.toml"
-    [rose-pine]="$HOME/.config/alacritty/themes/rose-pine.toml"
-)
+declare -A TERMINAL_THEME=()
+for theme in "${THEMES[@]}"; do
+    TERMINAL_THEME[$theme]="$TERMINAL_THEMES/$theme.$TERMINAL_THEME_EXTENSION"
+done
 
 declare -A WAYBAR_THEME=(
     [everforest]="$HOME/.config/waybar/themes/Everforest.css"
@@ -146,23 +141,25 @@ pick_wallpaper() {
 apply_theme() {
     local theme="$1" profile_dir firefox_pref wp
 
-    [[ -f "${ALACRITTY_THEME[$theme]}" ]] || return 1
+    [[ -n "${TERMINAL_THEME[$theme]:-}" ]] || { printf 'Unknown theme: %s\n' "$theme" >&2; return 1; }
+    [[ -f "${TERMINAL_THEME[$theme]}" ]] || { printf 'Missing terminal theme: %s\n' "${TERMINAL_THEME[$theme]}" >&2; return 1; }
     [[ -f "${WAYBAR_THEME[$theme]}" ]] || return 1
     [[ -f "${HYPR_THEME[$theme]:-}" ]] || return 1
     [[ -f "${WOFI_THEME[$theme]:-}" ]] || return 1
     [[ -f "${DUNST_THEME[$theme]:-}" ]] || return 1
 
-    mkdir -p "$(dirname "$ALACRITTY_ACTIVE")" "$(dirname "$WAYBAR_ACTIVE")" "$(dirname "$WOFI_ACTIVE")" "$(dirname "$HYPR_ACTIVE")"
-    cp "${ALACRITTY_THEME[$theme]}" "$ALACRITTY_ACTIVE"
+    mkdir -p "$(dirname "$TERMINAL_ACTIVE")" "$(dirname "$WAYBAR_ACTIVE")" "$(dirname "$WOFI_ACTIVE")" "$(dirname "$HYPR_ACTIVE")"
+    cp "${TERMINAL_THEME[$theme]}" "$TERMINAL_ACTIVE"
+    reload_terminal
     cp "${WAYBAR_THEME[$theme]}" "$WAYBAR_ACTIVE"
     cp "${WOFI_THEME[$theme]}" "$WOFI_ACTIVE"
     cp "${HYPR_THEME[$theme]}" "$HYPR_ACTIVE"
     cp "${DUNST_THEME[$theme]}" "$DUNST_ACTIVE"
 
     echo "$theme" > "$STATE_FILE"
+    mkdir -p "$(dirname "$NVIM_THEME_FILE")"
     echo "$theme" > "$NVIM_THEME_FILE"
 
-    alacritty msg config-reload >/dev/null 2>&1 || true
     pkill -SIGUSR2 waybar 2>/dev/null || true
     hyprctl reload >/dev/null 2>&1 || true
 
