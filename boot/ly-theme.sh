@@ -10,8 +10,8 @@ LY_CFG_BAK="/etc/ly/config.ini.bak-fallout"
 
 # Require systemd and the ly service unit to exist
 command -v systemctl >/dev/null || { echo "systemd not available."; exit 1; }
-if ! systemctl list-unit-files | grep -q '^ly\.service'; then
-  echo "ly.service not found. Install/enable ly first: sudo pacman -S ly && sudo systemctl enable ly"
+if ! systemctl is-enabled -q ly@tty2.service; then
+    echo "ly.service not found. Install/enable ly first: sudo pacman -S ly && sudo systemctl enable ly"
   exit 1
 fi
 
@@ -110,7 +110,7 @@ fi
 echo "[*] Reloading systemd and bouncing ly (if running)"
 sudo systemctl daemon-reload
 # don’t fail if it’s not active
-sudo systemctl try-restart ly.service || true
+sudo systemctl try-restart ly@tty2.service || true
 
 echo "✅ Done. At the login TTY, ly should now show the Fallout palette + banner."
 echo "   If ly isn’t enabled yet: sudo systemctl enable ly --now"
