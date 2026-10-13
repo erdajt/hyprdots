@@ -13,6 +13,7 @@ import tomllib
 
 BASE = Path(__file__).resolve().parent
 CONFIG = BASE / "config.ghostty"
+CONFIG_ROOT = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
 COLOR_NAMES = ("black", "red", "green", "yellow", "blue", "magenta", "cyan", "white")
 
 
@@ -76,21 +77,23 @@ def opacity_text(text, direction):
     return text[:match.start(2)] + f"{value:.2f}" + text[match.end(2):]
 
 
-def adjust_opacity(direction, focused_only):
+def adjust_opacity(direction, focused_only, config=CONFIG, alacritty_config=None):
     if focused_only:
         active = json.loads(subprocess.check_output(["hyprctl", "-j", "activewindow"], text=True))
         app = active.get("class", "").lower()
         if app == "alacritty":
-            subprocess.run([str(Path.home() / ".config/alacritty/opacity.sh"), direction], check=True)
+            env = os.environ.copy()
+            env["TERMINAL_CONFIG"] = str(alacritty_config or CONFIG_ROOT / "alacritty/alacritty.toml")
+            subprocess.run([str(CONFIG_ROOT / "alacritty/opacity.sh"), direction], env=env, check=True)
             return
         if app not in ("com.mitchellh.ghostty", "ghostty"):
             # Preserve the shortcut in other applications.
             key = "A" if direction == "-" else "D"
             subprocess.run(["hyprctl", "dispatch", "sendshortcut", f"SUPER SHIFT,{key},activewindow"], check=True)
             return
-    with (BASE / ".opacity.lock").open("w") as lock:
+    with (config.parent / ".opacity.lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        atomic_write(CONFIG, opacity_text(CONFIG.read_text(), direction))
+        atomic_write(config, opacity_text(config.read_text(), direction))
     reload_ghostty()
 
 
@@ -102,13 +105,15 @@ def main():
     opacity = commands.add_parser("opacity")
     opacity.add_argument("direction", choices=("+", "-"))
     opacity.add_argument("--focused", action="store_true")
+    opacity.add_argument("--config", type=Path, default=CONFIG)
+    opacity.add_argument("--alacritty-config", type=Path)
     commands.add_parser("reload")
     args = parser.parse_args()
     if args.action == "theme":
         atomic_write(BASE / "themes/active.conf", theme_text(args.source))
         reload_ghostty()
     elif args.action == "opacity":
-        adjust_opacity(args.direction, args.focused)
+        adjust_opacity(args.direction, args.focused, args.config, args.alacritty_config)
     else:
         reload_ghostty()
 
