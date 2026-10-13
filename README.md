@@ -180,7 +180,7 @@ One command switches everything. No manual edits, no restarts.
 **What changes:**
 - Hyprland window borders and decorations
 - Waybar panels and widgets
-- Alacritty terminal colors and cursor
+- Ghostty or Alacritty terminal colors and cursor, selected in one config file
 - Wofi launcher and menus
 - Dunst notifications
 - Firefox browser theme
@@ -215,8 +215,13 @@ Wofi menus fully themed with solid backgrounds and consistent spacing.
 
 ### Dependencies
 ```bash
-hyprland waybar alacritty wofi dunst firefox neovim imagemagick
+hyprland waybar ghostty alacritty wofi dunst firefox neovim imagemagick python
 ```
+
+Install the terminal you intend to use; both config directories are included.
+The Ghostty configuration uses options available in Ghostty 1.3 or newer.
+Terminal text uses `CaskaydiaCove Nerd Font` from Arch's
+`ttf-cascadia-code-nerd` package, with SemiBold Italic as the normal face.
 
 ### Setup
 ```bash
@@ -227,12 +232,16 @@ cd ~/.config
 ln -sf ~/hyprdots/hypr hypr
 ln -sf ~/hyprdots/waybar waybar
 ln -sf ~/hyprdots/alacritty alacritty
+ln -sf ~/hyprdots/ghostty ghostty
 ln -sf ~/hyprdots/wofi wofi
 ln -sf ~/hyprdots/dunst dunst
 ln -sf ~/hyprdots/.zshrc ~/.zshrc
 
 mkdir -p ~/Wallpapers/{rose-pine,nord,tokyonight,everforest,catppuccin,dracula,tokyo-dracula}
 rsync -av ~/hyprdots/Wallpapers/ ~/Wallpapers/
+
+mkdir -p ~/.config/fontconfig/conf.d
+cp ~/hyprdots/fontconfig/conf.d/99-cascadia-hinting.conf ~/.config/fontconfig/conf.d/
 ```
 
 Set default theme:
@@ -243,6 +252,67 @@ Set default theme:
 ---
 
 ## Usage
+
+### Terminal Selection
+
+Edit `~/.config/hypr/terminal.conf`:
+
+```bash
+TERMINAL=ghostty
+```
+
+Use `TERMINAL=alacritty` to switch. **Super+Q** launches the selected terminal,
+and **Super+Shift+T** opens the desktop theme picker. The launcher reads this
+file each time; after initially installing these configs, run `hyprctl reload`
+to load the bindings. Changing `TERMINAL` later requires no Hyprland edits.
+
+Paths are selected automatically:
+
+| Terminal | Default config | Theme files |
+| --- | --- | --- |
+| Ghostty | `~/.config/ghostty/config.ghostty` | `~/.config/ghostty/themes/*.conf` |
+| Alacritty | `~/.config/alacritty/alacritty.toml` | `~/.config/alacritty/themes/*.toml` |
+
+The terminal paths also respect `XDG_CONFIG_HOME`. Optional overrides belong
+in the same `terminal.conf` file:
+
+```bash
+TERMINAL=ghostty
+TERMINAL_CONFIG="$HOME/.config/ghostty/config.ghostty"
+TERMINAL_THEMES="$HOME/.config/ghostty/themes"
+```
+
+`TERMINAL_CONFIG` is the main config **file**. `TERMINAL_THEMES` defaults to a
+`themes` directory beside that file. The selected theme is copied to
+`active.conf` for Ghostty or `active.toml` for Alacritty. When using custom
+paths, make sure the main config imports that active file. Clear explicit
+overrides when changing terminals if you want the automatic paths again.
+
+Theme switching updates the selected terminal. When you change terminals,
+the next Super+Q launch applies the saved desktop theme to the newly selected
+terminal. Both ship with the same seven color palettes in their native formats.
+
+**Super+Shift+A/D** lowers/raises opacity in the focused terminal. Keep both
+config directories installed: the shared opacity integration uses
+`ghostty/manage.py` and `alacritty/opacity.sh`, even when only one terminal
+application is installed.
+
+Ghostty starts in the home directory, uses a nonblinking block cursor, and
+disables quit confirmations, resize overlays, and notification toasts.
+Its current font size, opacity, and scrolling preferences live in
+`ghostty/config.ghostty` and are independent of monitor scaling.
+
+### Ghostty on systemd 262
+
+For Ghostty 1.3.1's service startup issue, this repository includes a user
+service override using `Type=simple`. Install it only when needed:
+
+```bash
+mkdir -p ~/.config/systemd/user/app-com.mitchellh.ghostty.service.d
+cp ~/hyprdots/systemd/user/app-com.mitchellh.ghostty.service.d/compat.conf \
+   ~/.config/systemd/user/app-com.mitchellh.ghostty.service.d/
+systemctl --user daemon-reload
+```
 
 ### Theme Switching
 
@@ -288,17 +358,19 @@ System theme sets the Neovim default via `~/.config/nvim/.theme`. All themes rem
 
 1. `~/.config/hypr/themes/<theme-name>.conf` - Window border colors
 2. `~/.config/waybar/themes/<theme-name>.css` - Status bar styling
-3. `~/.config/alacritty/themes/<theme-name>.toml` - Terminal palette
+3. `~/.config/ghostty/themes/<theme-name>.conf` and `~/.config/alacritty/themes/<theme-name>.toml` - Terminal palettes
 4. `~/.config/wofi/themes/<theme-name>.css` - Launcher styling
 5. `~/.config/dunst/themes/<theme-name>.conf` - Notification colors
 6. `~/Wallpapers/<theme-name>/` - Theme wallpapers
 
 Add to picker in `theme-toggle.sh`.
+Terminal palette paths are derived from the theme name; the other components
+still have their own theme maps in that script.
 
 ### Keybinds
 Edit `~/.config/hypr/keybinds.conf`:
 ```
-bind = SUPER, T, exec, ~/.config/hypr/scripts/theme-toggle.sh
+bind = SUPER SHIFT, T, exec, ~/.config/hypr/scripts/theme-toggle.sh
 bind = SUPER, W, exec, ~/.config/hypr/scripts/wallpicker.sh
 ```
 
@@ -310,11 +382,15 @@ Customize modules in `~/.config/waybar/config.jsonc` and per-theme styling in `~
 ## File Structure
 ```
 hyprdots/
-├── alacritty/       Terminal emulator config
+├── alacritty/       Alacritty config and TOML themes
+├── ghostty/         Ghostty config, native themes, and opacity/reload helper
+├── fontconfig/      Cascadia font hinting
+├── systemd/         Optional Ghostty service workaround
 ├── boot/            Bootloader theming scripts
 ├── dunst/           Notification daemon config
 ├── hypr/            Hyprland compositor config
 │   ├── scripts/     Theme toggle, wallpaper picker
+│   ├── terminal.conf Terminal selection and optional path overrides
 │   └── themes/      Per-theme border colors
 ├── waybar/          Status bar config
 │   └── themes/      Per-theme CSS
@@ -326,6 +402,18 @@ hyprdots/
 │   └── ...
 └── .zshrc           Shell configuration
 ```
+
+### Validation
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
+bash -n hypr/scripts/terminal.sh hypr/scripts/theme-toggle.sh alacritty/opacity.sh
+ghostty +validate-config --config-file="$PWD/ghostty/config.ghostty"
+```
+
+The tests use an isolated home directory and stub desktop commands. They cover
+both terminals, all seven themes, paths with spaces, custom config paths,
+launch selection, opacity changes, and invalid theme/terminal selections.
 
 ---
 
