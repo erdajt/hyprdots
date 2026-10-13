@@ -45,7 +45,7 @@ terminal_main() {
                 [[ -z "$theme" ]] || apply_terminal_theme "$theme"
             fi
             case "$TERMINAL" in
-                ghostty) exec ghostty --config-file="$TERMINAL_CONFIG" ;;
+                ghostty) exec ghostty --config-default-files=false --config-file="$TERMINAL_CONFIG" ;;
                 alacritty) exec alacritty --config-file "$TERMINAL_CONFIG" ;;
             esac
             ;;

@@ -81,7 +81,7 @@ sys.exit(1 if name == "pgrep" else 0)
             (self.config / "hypr/.theme-state").write_text("nord\n")
             self.run_script("terminal.sh")
             calls = [json.loads(line) for line in self.log.read_text().splitlines()]
-            expected = (["ghostty", f"--config-file={directory}/config.ghostty"] if terminal == "ghostty"
+            expected = (["ghostty", "--config-default-files=false", f"--config-file={directory}/config.ghostty"] if terminal == "ghostty"
                         else ["alacritty", "--config-file", f"{directory}/alacritty.toml"])
             self.assertIn(expected, calls)
             self.assertEqual((directory / "themes" / f"active.{extension}").read_bytes(),
