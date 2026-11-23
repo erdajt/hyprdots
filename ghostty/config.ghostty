@@ -23,7 +23,7 @@ window-padding-x = 0
 window-padding-y = 0
 window-padding-balance = true
 maximize = true
-background-opacity = 0.90
+background-opacity = 0.80
 background-opacity-cells = true
 window-inherit-font-size = false
 
@@ -39,6 +39,7 @@ scroll-to-bottom = no-keystroke,no-output
 scrollbar = never
 mouse-scroll-multiplier = 3
 mouse-hide-while-typing = true
+scroll-to-bottom = keystroke, no-output
 
 # Keep the block cursor even at the shell prompt.
 cursor-style = block
