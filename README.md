@@ -242,7 +242,16 @@ rsync -av ~/hyprdots/Wallpapers/ ~/Wallpapers/
 
 mkdir -p ~/.config/fontconfig/conf.d
 cp ~/hyprdots/fontconfig/conf.d/99-cascadia-hinting.conf ~/.config/fontconfig/conf.d/
+cp ~/hyprdots/fontconfig/fonts.conf ~/.config/fontconfig/fonts.conf
 ```
+
+Hyprland loads `hypr/hyprland.lua`, with separate modules for monitors, input,
+applications, keybindings, window rules, appearance, and animations. Theme palettes
+live in `hypr/themes/*.lua`. `terminal.conf` and `hyprlock.conf` keep their own formats.
+
+Sync covers the apps already in this repository. Credentials, private keys,
+runtime locks, unrelated app profiles, and `hypr/.wallpaper-state` stay local.
+The theme picker recreates wallpaper history when needed.
 
 Set default theme:
 ```bash
@@ -356,7 +365,7 @@ System theme sets the Neovim default via `~/.config/nvim/.theme`. All themes rem
 
 ### Adding a Theme
 
-1. `~/.config/hypr/themes/<theme-name>.conf` - Window border colors
+1. `~/.config/hypr/themes/<theme-name>.lua` - Window border colors
 2. `~/.config/waybar/themes/<theme-name>.css` - Status bar styling
 3. `~/.config/ghostty/themes/<theme-name>.conf` and `~/.config/alacritty/themes/<theme-name>.toml` - Terminal palettes
 4. `~/.config/wofi/themes/<theme-name>.css` - Launcher styling
@@ -368,10 +377,10 @@ Terminal palette paths are derived from the theme name; the other components
 still have their own theme maps in that script.
 
 ### Keybinds
-Edit `~/.config/hypr/keybinds.conf`:
-```
-bind = SUPER SHIFT, T, exec, ~/.config/hypr/scripts/theme-toggle.sh
-bind = SUPER, W, exec, ~/.config/hypr/scripts/wallpicker.sh
+Edit `~/.config/hypr/keybinds.lua`:
+```lua
+hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd("~/.config/hypr/scripts/theme-toggle.sh"))
+hl.bind("SUPER + W", hl.dsp.exec_cmd("~/.config/hypr/scripts/wallpicker.sh"))
 ```
 
 ### Waybar Layout
