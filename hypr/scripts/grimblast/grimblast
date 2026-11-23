@@ -268,7 +268,7 @@ elif [ "$SUBJECT" = "area" ]; then
 
   # disable animation for layer namespace "selection" (slurp)
   # this removes the black border seen around screenshots
-  hyprctl keyword layerrule "noanim,selection" >/dev/null
+  hyprctl eval 'hl.layer_rule({ name = "grimblast-selection", match = { namespace = "^selection$" }, no_anim = true })' >/dev/null
 
   FULLSCREEN_WORKSPACES="$(hyprctl workspaces -j | jq -r 'map(select(.hasfullscreen) | .id)')"
   WORKSPACES="$(hyprctl monitors -j | jq -r '[(foreach .[] as $monitor (0; if $monitor.specialWorkspace.name == "" then $monitor.activeWorkspace else $monitor.specialWorkspace end)).id]')"
@@ -284,6 +284,8 @@ elif [ "$SUBJECT" = "area" ]; then
     exit 1
   fi
   WHAT="Area"
+  # Let the compositor remove the selector before capturing its dimmed surface.
+  sleep 0.3
   wait
 elif [ "$SUBJECT" = "window" ]; then
   die "Subject 'window' is now included in 'area'"
