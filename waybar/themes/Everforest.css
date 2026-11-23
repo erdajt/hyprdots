@@ -1,5 +1,6 @@
 * {
-    font-family: "Fira Sans Semibold", FontAwesome, Roboto, Helvetica, Arial, sans-serif;
+    font-family: "Fira Sans", "Symbols Nerd Font", "CaskaydiaCove Nerd Font", "Roboto", sans-serif;
+    font-weight: 600;
     font-size: 15px;
     transition: background-color .3s ease-out;
 }
@@ -7,7 +8,7 @@
 window#waybar {
     background: rgba(30, 35, 38, 0.25); /* Everforest bg0_hard w/ transparency */
     color: #d3c6aa; /* fg */
-    font-family: SpaceMono Nerd Font, feather;
+    font-family: "SpaceMono Nerd Font", "Symbols Nerd Font", "CaskaydiaCove Nerd Font", monospace;
     border: none;
 }
 
@@ -39,7 +40,7 @@ window#waybar {
 
 #workspaces button {
     background: transparent;
-    font-family: SpaceMono Nerd Font, feather;
+    font-family: "SpaceMono Nerd Font", "Symbols Nerd Font", "CaskaydiaCove Nerd Font", monospace;
     font-weight: 900;
     font-size: 13pt;
     color: #a7c080; /* Everforest green */
