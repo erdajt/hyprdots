@@ -1,3 +1,8 @@
 __pycache__/
 *.pyc
 .opacity.lock
+.env
+.env.*
+*.pem
+*.key
+/hypr/.wallpaper-state
