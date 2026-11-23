@@ -1,1 +1,27 @@
 @import "./themes/active.css";
+
+/* Compact dimensions shared by every desktop theme. */
+* { font-size: 14px; }
+
+.modules-left,
+.modules-center,
+.modules-right {
+    margin: 4px 8px;
+    padding: 0 4px;
+}
+
+#workspaces button {
+    font-size: 12pt;
+    min-height: 0;
+    padding: 0 4px;
+}
+
+#clock, #memory, #temperature, #cpu, #network, #pulseaudio,
+#backlight, #language, #battery, #custom-media, #tray, #idle_inhibitor {
+    padding: 0 8px;
+}
+
+#custom-arch {
+    font-size: 19px;
+    padding: 0 8px;
+}
