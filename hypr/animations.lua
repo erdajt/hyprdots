@@ -1,0 +1,12 @@
+hl.curve("swiftIn", { type = "bezier", points = { { 0.1, 0.9 }, { 0.2, 1.0 } } })
+hl.curve("swiftOut", { type = "bezier", points = { { 0.3, 0 }, { 0.1, 1 } } })
+hl.curve("linearInOut", { type = "bezier", points = { { 0.4, 0 }, { 0.2, 1 } } })
+
+hl.animation({ leaf = "windows", enabled = true, speed = 2.8, bezier = "swiftOut", style = "popin 3%" })
+hl.animation({ leaf = "windowsIn", enabled = true, speed = 2.5, bezier = "swiftIn" })
+hl.animation({ leaf = "windowsOut", enabled = true, speed = 2.2, bezier = "swiftOut" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 1.6, bezier = "linearInOut", style = "fade" })
+hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 2.0, bezier = "swiftOut", style = "slidevert" })
+hl.animation({ leaf = "fade", enabled = true, speed = 1.8, bezier = "swiftIn" })
+hl.animation({ leaf = "layers", enabled = true, speed = 2.5, bezier = "linearInOut" })
+hl.animation({ leaf = "borderangle", enabled = false, speed = 1, bezier = "linear" })
