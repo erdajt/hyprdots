@@ -9,7 +9,7 @@ WALL_STATE="$HOME/.config/hypr/.wallpaper-state"
 source "$(dirname -- "${BASH_SOURCE[0]}")/terminal.sh"
 WAYBAR_ACTIVE="$HOME/.config/waybar/themes/active.css"
 WOFI_ACTIVE="$HOME/.config/wofi/themes/active.css"
-HYPR_ACTIVE="$HOME/.config/hypr/themes/active.conf"
+HYPR_ACTIVE="$HOME/.config/hypr/themes/active.lua"
 DUNST_ACTIVE="$HOME/.config/dunst/dunstrc"
 
 declare -A TERMINAL_THEME=()
@@ -38,13 +38,13 @@ declare -A WOFI_THEME=(
 )
 
 declare -A HYPR_THEME=(
-    [everforest]="$HOME/.config/hypr/themes/everforest.conf"
-    [tokyo-night]="$HOME/.config/hypr/themes/tokyo-night.conf"
-    [tokyo-dracula]="$HOME/.config/hypr/themes/tokyo-night.conf"
-    [dracula]="$HOME/.config/hypr/themes/dracula.conf"
-    [nord]="$HOME/.config/hypr/themes/nord.conf"
-    [catppuccin-mocha]="$HOME/.config/hypr/themes/catppuccin-mocha.conf"
-    [rose-pine]="$HOME/.config/hypr/themes/rose-pine.conf"
+    [everforest]="$HOME/.config/hypr/themes/everforest.lua"
+    [tokyo-night]="$HOME/.config/hypr/themes/tokyo-night.lua"
+    [tokyo-dracula]="$HOME/.config/hypr/themes/tokyo-night.lua"
+    [dracula]="$HOME/.config/hypr/themes/dracula.lua"
+    [nord]="$HOME/.config/hypr/themes/nord.lua"
+    [catppuccin-mocha]="$HOME/.config/hypr/themes/catppuccin-mocha.lua"
+    [rose-pine]="$HOME/.config/hypr/themes/rose-pine.lua"
 )
 
 declare -A DUNST_THEME=(

@@ -1,0 +1,17 @@
+require("monitors")
+require("env")
+require("apps")
+require("appearance")
+require("input")
+require("keybinds")
+require("window_rules")
+
+hl.config({
+    xwayland = {
+        force_zero_scaling = true,
+    },
+    misc = {
+        force_default_wallpaper = -1,
+        disable_hyprland_logo = false,
+    },
+})

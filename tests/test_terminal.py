@@ -74,6 +74,9 @@ sys.exit(1 if name == "pgrep" else 0)
                                          (directory / "themes" / f"{theme}.{extension}").read_bytes())
                         self.assertEqual(other_active.read_bytes(), unchanged)
                         self.assertEqual((self.config / "hypr/.theme-state").read_text().strip(), theme)
+                        hypr_theme = "tokyo-night" if theme == "tokyo-dracula" else theme
+                        self.assertEqual((self.config / "hypr/themes/active.lua").read_bytes(),
+                                         (self.config / "hypr/themes" / f"{hypr_theme}.lua").read_bytes())
 
     def test_launch_uses_selected_terminal_custom_config_and_current_theme(self):
         for terminal in ("ghostty", "alacritty"):
