@@ -183,6 +183,7 @@ One command switches everything. No manual edits, no restarts.
 - Ghostty or Alacritty terminal colors and cursor, selected in one config file
 - Wofi launcher and menus
 - Dunst notifications
+- Hyprlock lock screen
 - Firefox browser theme
 - Neovim default colorscheme
 
@@ -215,7 +216,7 @@ Wofi menus fully themed with solid backgrounds and consistent spacing.
 
 ### Dependencies
 ```bash
-hyprland waybar ghostty alacritty wofi dunst firefox neovim imagemagick python
+hyprland hyprlock waybar ghostty alacritty wofi dunst firefox neovim imagemagick python
 ```
 
 Install the terminal you intend to use; both config directories are included.
@@ -250,7 +251,8 @@ applications, keybindings, window rules, appearance, and animations. Theme palet
 live in `hypr/themes/*.lua`. `terminal.conf` and `hyprlock.conf` keep their own formats.
 
 Sync covers the apps already in this repository. Credentials, private keys,
-runtime locks, unrelated app profiles, and `hypr/.wallpaper-state` stay local.
+runtime locks, unrelated app profiles, `hypr/.wallpaper-state`, and the
+`hypr/.wallpaper` link stay local.
 The theme picker recreates wallpaper history when needed.
 
 Set default theme:
@@ -340,6 +342,34 @@ systemctl --user daemon-reload
 **Available themes:**
 `everforest` • `rose-pine` • `nord` • `tokyo-night` • `tokyo-dracula` • `dracula` • `catppuccin-mocha`
 
+### Lock Screen
+
+**Super+Alt+L** runs hyprlock. It shows the current wallpaper behind a clock and
+password field in the active theme's colors. The layout is `hypr/hyprlock.conf`;
+the theme picker copies `hypr/hyprlock/<theme>.conf` to `active.conf`, and both
+pickers point `hypr/.wallpaper` at the wallpaper they set.
+
+### Login Screen
+
+`ly/` is a Rose Pine login screen for ly 1.4 on the Linux console: a wall of
+text shaded into Lain, with vi keys. It starts in insert mode; **Esc** enters
+normal mode (**h/j/k/l** to move and cycle), **i** returns to typing.
+
+```bash
+~/hyprdots/boot/ly-theme.sh          # install
+~/hyprdots/boot/ly-theme.sh --undo   # restore the previous config
+```
+
+The installer needs sudo and restarts ly only on ttys without a session, so
+the tty you are logged in on changes after the next reboot.
+
+The wall is generated for a 240x67 console (1920x1080 with an 8x16 font).
+Regenerate it for another image or size:
+
+```bash
+python3 ly/lain.py ~/Wallpapers/lain-ascii.jpg ly/lain.dur --columns 240 --lines 67
+```
+
 ### Wallpaper Picker
 ```bash
 ~/.config/hypr/scripts/wallpicker.sh
@@ -370,7 +400,8 @@ System theme sets the Neovim default via `~/.config/nvim/.theme`. All themes rem
 3. `~/.config/ghostty/themes/<theme-name>.conf` and `~/.config/alacritty/themes/<theme-name>.toml` - Terminal palettes
 4. `~/.config/wofi/themes/<theme-name>.css` - Launcher styling
 5. `~/.config/dunst/themes/<theme-name>.conf` - Notification colors
-6. `~/Wallpapers/<theme-name>/` - Theme wallpapers
+6. `~/.config/hypr/hyprlock/<theme-name>.conf` - Lock screen colors
+7. `~/Wallpapers/<theme-name>/` - Theme wallpapers
 
 Add to picker in `theme-toggle.sh`.
 Terminal palette paths are derived from the theme name; the other components
@@ -395,12 +426,14 @@ hyprdots/
 ├── ghostty/         Ghostty config, native themes, and opacity/reload helper
 ├── fontconfig/      Cascadia font hinting
 ├── systemd/         Optional Ghostty service workaround
-├── boot/            Bootloader theming scripts
+├── boot/            Bootloader and login screen theming scripts
 ├── dunst/           Notification daemon config
 ├── hypr/            Hyprland compositor config
+│   ├── hyprlock/    Per-theme lock screen colors
 │   ├── scripts/     Theme toggle, wallpaper picker
 │   ├── terminal.conf Terminal selection and optional path overrides
 │   └── themes/      Per-theme border colors
+├── ly/              Login screen config, palette, and wall generator
 ├── waybar/          Status bar config
 │   └── themes/      Per-theme CSS
 ├── wofi/            Launcher config
@@ -416,7 +449,7 @@ hyprdots/
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
-bash -n hypr/scripts/terminal.sh hypr/scripts/theme-toggle.sh alacritty/opacity.sh
+bash -n hypr/scripts/terminal.sh hypr/scripts/theme-toggle.sh alacritty/opacity.sh boot/ly-theme.sh
 ghostty +validate-config --config-file="$PWD/ghostty/config.ghostty"
 ```
 
