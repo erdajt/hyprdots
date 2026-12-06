@@ -2,4 +2,3 @@ width = 600
 height = 400
 prompt = "Launch"
 show = drun
-style = /home/erdajtt/.config/wofi/themes/active.css
