@@ -4,6 +4,7 @@ set -euo pipefail
 CACHE_DIR="$HOME/.cache/wallpaper-selector"
 STATE_FILE="$HOME/.config/hypr/.theme-state"
 WALL_STATE="$HOME/.config/hypr/.wallpaper-state"
+WALL_LINK="$HOME/.config/hypr/.wallpaper"
 THEME="$(cat "$STATE_FILE" 2>/dev/null || echo everforest)"
 
 declare -A WALL_DIRS=(
@@ -115,6 +116,7 @@ apply_wallpaper() {
         swaybg -i "$choice" -m fill &
         notify-send "Wallpaper Set" "$(basename "$choice")" -i "$choice" 2>/dev/null || true
         write_wall_state "$choice"
+        ln -sfn "$choice" "$WALL_LINK"
     fi
 }
 

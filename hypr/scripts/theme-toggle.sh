@@ -5,11 +5,13 @@ THEMES=(everforest tokyo-night tokyo-dracula dracula nord catppuccin-mocha rose-
 STATE_FILE="$HOME/.config/hypr/.theme-state"
 NVIM_THEME_FILE="$HOME/.config/nvim/.theme"
 WALL_STATE="$HOME/.config/hypr/.wallpaper-state"
+WALL_LINK="$HOME/.config/hypr/.wallpaper"
 
 source "$(dirname -- "${BASH_SOURCE[0]}")/terminal.sh"
 WAYBAR_ACTIVE="$HOME/.config/waybar/themes/active.css"
 WOFI_ACTIVE="$HOME/.config/wofi/themes/active.css"
 HYPR_ACTIVE="$HOME/.config/hypr/themes/active.lua"
+HYPRLOCK_ACTIVE="$HOME/.config/hypr/hyprlock/active.conf"
 DUNST_ACTIVE="$HOME/.config/dunst/dunstrc"
 
 declare -A TERMINAL_THEME=()
@@ -139,12 +141,14 @@ pick_wallpaper() {
 }
 
 apply_theme() {
-    local theme="$1" profile_dir firefox_pref wp
+    local theme="$1" profile_dir firefox_pref wp hyprlock_theme
 
     [[ -n "${TERMINAL_THEME[$theme]:-}" ]] || { printf 'Unknown theme: %s\n' "$theme" >&2; return 1; }
     [[ -f "${TERMINAL_THEME[$theme]}" ]] || { printf 'Missing terminal theme: %s\n' "${TERMINAL_THEME[$theme]}" >&2; return 1; }
     [[ -f "${WAYBAR_THEME[$theme]}" ]] || return 1
     [[ -f "${HYPR_THEME[$theme]:-}" ]] || return 1
+    hyprlock_theme="$(dirname "$HYPRLOCK_ACTIVE")/$(basename "${HYPR_THEME[$theme]}" .lua).conf"
+    [[ -f "$hyprlock_theme" ]] || return 1
     [[ -f "${WOFI_THEME[$theme]:-}" ]] || return 1
     [[ -f "${DUNST_THEME[$theme]:-}" ]] || return 1
 
@@ -154,6 +158,7 @@ apply_theme() {
     cp "${WAYBAR_THEME[$theme]}" "$WAYBAR_ACTIVE"
     cp "${WOFI_THEME[$theme]}" "$WOFI_ACTIVE"
     cp "${HYPR_THEME[$theme]}" "$HYPR_ACTIVE"
+    cp "$hyprlock_theme" "$HYPRLOCK_ACTIVE"
     cp "${DUNST_THEME[$theme]}" "$DUNST_ACTIVE"
 
     echo "$theme" > "$STATE_FILE"
@@ -175,6 +180,7 @@ apply_theme() {
         killall swaybg 2>/dev/null || true
         swaybg -i "$wp" -m fill >/dev/null 2>&1 &
         write_wall_state "$theme" "$wp"
+        ln -sfn "$wp" "$WALL_LINK"
     fi
 
     firefox_pref="${FIREFOX_THEME[$theme]:-$FIREFOX_FALLBACK}"
