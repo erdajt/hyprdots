@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Turn an image or animation into colored ASCII: a dur file for ly, console steps for the LUKS prompt, or a PNG."""
+"""Turn an image or animation into colored ASCII: a dur file for ly, console steps for the LUKS prompt,
+Pango markup frames for hyprlock, or a PNG."""
 import argparse
 import bisect
 import collections
 import colorsys
 import gzip
+import html
 import io
 import json
 import math
@@ -45,6 +47,8 @@ STILL_FRAMES = 16
 LY_TOP_MARGIN, LY_BOTTOM_MARGIN = 2, 1
 WINDOW_WIDTH = 66
 KEYS = " enter connect   esc plain prompt "
+LOCK_KEYS = " enter connect   esc clear "
+CLOCK_WIDTH, CLOCK_ROWS, CLOCK_TOP = 44, 9, 2
 LOGO = ("█   ▄▀█ █ █▄ █", "█▄▄ █▀█ █ █ ▀█")
 
 
@@ -236,46 +240,71 @@ def changes(before, after, hidden):
     return "".join(out)
 
 
-def window(columns, lines, center):
-    inner = WINDOW_WIDTH - 2
-    title, tag = "─ present day, present time ", "[ sealed ]─"
-    field_width = inner - 10
-
-    def line(*segments):
-        used = sum(len(text) for _, text in segments)
-        return [(IRIS, "│"), *segments, (TEXT, " " * (inner - used)), (IRIS, "│")]
-
-    rows = [
+def box(width, title, tag, body, footer):
+    inner = width - 2
+    return [
         [(IRIS, "┌" + title + "─" * (inner - len(title) - len(tag))), (LOVE, tag[:-1]), (IRIS, "─┐")],
-        line(),
-        line((ROSE, "   " + LOGO[0] + "   "), (TEXT, "copland os enterprise"), (MUTED, " // "), (FOAM, "navi")),
-        line((ROSE, "   " + LOGO[1] + "   "), (GOLD, "layer 00"), (MUTED, " :: "), (SUBTLE, "the wired asks who you are")),
-        line(),
-        line((IRIS, '   "no matter where you go, everyone is connected."')),
-        line(),
-        line((MUTED, "   ┌" + "─" * (field_width + 4) + "┐")),
-        line((MUTED, "   │ "), (ROSE, "> "), (TEXT, " " * field_width), (MUTED, " │")),
-        line((MUTED, "   └" + "─" * (field_width + 4) + "┘")),
-        line(),
-        [(IRIS, "└" + "─" * (inner - len(KEYS) - 1)), (MUTED, KEYS), (IRIS, "─┘")],
+        *([(IRIS, "│"), *segments, (TEXT, " " * (inner - sum(len(text) for _, text in segments))), (IRIS, "│")]
+          for segments in body),
+        [(IRIS, "└" + "─" * (inner - len(footer) - 1)), (MUTED, footer), (IRIS, "─┘")],
     ]
+
+
+def window(columns, lines, center, keys):
+    field_width = WINDOW_WIDTH - 12
+    rows = box(WINDOW_WIDTH, "─ present day, present time ", "[ sealed ]─", [
+        [],
+        [(ROSE, "   " + LOGO[0] + "   "), (TEXT, "copland os enterprise"), (MUTED, " // "), (FOAM, "navi")],
+        [(ROSE, "   " + LOGO[1] + "   "), (GOLD, "layer 00"), (MUTED, " :: "), (SUBTLE, "the wired asks who you are")],
+        [],
+        [(IRIS, '   "no matter where you go, everyone is connected."')],
+        [],
+        [(MUTED, "   ┌" + "─" * (field_width + 4) + "┐")],
+        [(MUTED, "   │ "), (ROSE, "> "), (TEXT, " " * field_width), (MUTED, " │")],
+        [(MUTED, "   └" + "─" * (field_width + 4) + "┘")],
+        [],
+    ], keys)
     top, left = round(lines * center - len(rows) / 2), (columns - WINDOW_WIDTH) // 2
+    return rows, top, left, (top + 9, left + 9, field_width), (top + 11, left + 5)
+
+
+def steps(screens, columns, lines, frame_seconds, window_center, _scheme):
+    rows, top, left, field, status = window(columns, lines, window_center, KEYS)
     drawn = "".join(
         f"\033[{top + offset + 1};{left + 1}H" + "".join(sgr(slot) + text for slot, text in row)
         for offset, row in enumerate(rows)
     )
     hidden = {(top + offset, left + x) for offset in range(len(rows)) for x in range(WINDOW_WIDTH)}
-    return drawn, hidden, (top + 9, left + 9, field_width), (top + 11, left + 5)
-
-
-def steps(screens, columns, lines, frame_seconds, window_center, _scheme):
-    drawn, hidden, field, status = window(columns, lines, window_center)
     out = [
         " ".join(str(number) for number in (*field, *status, len(screens), frame_seconds)),
         "\033[?25l\033[2J" + changes(None, screens[0], hidden) + drawn + "\033[H",
         *(changes(screens[n], screens[(n + 1) % len(screens)], hidden) + "\033[H" for n in range(len(screens))),
     ]
     return "".join(step + "\n" for step in out).encode()
+
+
+def markup(screens, columns, lines, _frame_seconds, window_center, scheme):
+    rows, top, left, _, _ = window(columns, lines, window_center, LOCK_KEYS)
+    clock = box(CLOCK_WIDTH, "─ wired time ", "[ synced ]─", [[]] * CLOCK_ROWS, "")
+    boxed = {}
+    for panel, panel_top, panel_left in ((rows, top, left), (clock, CLOCK_TOP, (columns - CLOCK_WIDTH) // 2)):
+        for y, row in enumerate(panel, panel_top):
+            for x, cell in enumerate(((char, slot, 0) for slot, text in row for char in text), panel_left):
+                boxed[y, x] = cell
+    frames = []
+    for screen in screens:
+        drawn = []
+        for y, row in enumerate(screen):
+            out, color = [], None
+            for char, slot, _ in (boxed.get((y, x), cell) for x, cell in enumerate(row)):
+                if char != " " and slot != color:
+                    out.append(("</span>" if color is not None else "") + f'<span color="#{scheme.palette[slot]}">')
+                    color = slot
+                out.append(html.escape(char, quote=False))
+            drawn.append("".join(out) + ("</span>" if color is not None else ""))
+        # a frame stays on one line so the lock screen can pick it by number
+        frames.append("&#10;".join(drawn) + "\n")
+    return "".join(frames).encode()
 
 
 def dur(screens, columns, lines, frame_seconds, _window_center, _scheme):
@@ -324,7 +353,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--format", choices=("dur", "steps", "png"), required=True)
+    parser.add_argument("--format", choices=("dur", "steps", "markup", "png"), required=True)
     parser.add_argument("--columns", type=int, default=240)
     parser.add_argument("--lines", type=int, default=67)
     parser.add_argument("--gravity", default="center")
@@ -350,7 +379,7 @@ def main():
     if still:
         screens[5], screens[11] = glitched(screens[5], 1), glitched(screens[11], 2)
 
-    write = {"dur": dur, "steps": steps, "png": png}[args.format]
+    write = {"dur": dur, "steps": steps, "markup": markup, "png": png}[args.format]
     args.output.write_bytes(write(screens, args.columns, args.lines, args.frame_seconds, args.window_center, scheme))
 
 
