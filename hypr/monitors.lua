@@ -1,5 +1,7 @@
+local primary = "desc:Dell Inc. AW2724HF"
+
 hl.monitor({
-    output = "desc:Dell Inc. AW2724HF",
+    output = primary,
     mode = "1920x1080@360",
     position = "1920x0",
     scale = 1,
@@ -12,5 +14,5 @@ hl.monitor({
     scale = 1,
 })
 
-hl.workspace_rule({ workspace = "1", monitor = "desc:Dell Inc. AW2724HF", default = true })
-hl.workspace_rule({ workspace = "2", monitor = "desc:Lenovo Group Limited R27fc-30", default = true })
+hl.workspace_rule({ workspace = "1", monitor = primary, default = true })
+hl.config({ cursor = { default_monitor = primary } })
