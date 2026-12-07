@@ -1,4 +1,4 @@
-"""Exercise wallpaper state without touching the running desktop."""
+"""Exercise wallpaper state and dynamic wallpapers without touching the running desktop."""
 import json
 import os
 from pathlib import Path
@@ -20,7 +20,7 @@ class WallpaperTests(unittest.TestCase):
         self.home = Path(self.temp.name)
         self.hypr = self.home / ".config/hypr"
         shutil.copytree(ROOT / "hypr", self.hypr)
-        (self.home / "Wallpapers").mkdir()
+        shutil.copytree(ROOT / "Wallpapers/dynamic", self.home / "Wallpapers/dynamic")
         (self.hypr / ".wallpaper-state").unlink(missing_ok=True)
         bin_dir = self.home / "bin"
         bin_dir.mkdir()
@@ -54,6 +54,16 @@ class WallpaperTests(unittest.TestCase):
         self.assertEqual(self.shown(1), [str(picture)])
         self.assertEqual(self.run_script("get", "nord").stdout, f"{picture}\n")
         self.assertEqual(self.run_script("get", "dracula").stdout, f"{picture}\n")
+
+    def test_dynamic_wallpapers_follow_the_theme(self):
+        animation = self.home / "Wallpapers/dynamic/lain-face.ascii.json"
+        for theme in ("nord", "rose-pine"):
+            (self.hypr / ".theme-state").write_text(f"{theme}\n")
+            self.run_script("set", theme, str(animation))
+        first, second = (Image.open(path) for path in self.shown(2))
+        self.assertEqual(first.size, (1920, 1072))
+        self.assertNotEqual(first.getpixel((0, 0)), second.getpixel((0, 0)))
+        self.assertEqual(self.run_script("get", "nord").stdout, f"{animation}\n")
 
     def test_missing_wallpaper_changes_nothing(self):
         failed = self.run_script("set", "nord", str(self.home / "gone.png"), check=False)

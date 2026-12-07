@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3
 """Recolor the lock screen for a theme from hypr/themes/palettes.json."""
 import argparse
 import json

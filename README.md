@@ -436,7 +436,7 @@ python3 art/console_art.py art/src/grub.png /tmp/grub.png --format png \
 magick /tmp/grub.png -resize 1920x1080 -strip PNG24:grub/background.png
 ```
 
-`art/quote_wall.py` redraws an image as the quote wall of `Wallpapers/lain*.png`.
+`art/quote_wall.py` redraws an image as the quote wall of `Wallpapers/dynamic/lain*.png`.
 
 ### Wallpaper Picker
 ```bash
