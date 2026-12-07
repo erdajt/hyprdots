@@ -183,7 +183,6 @@ One command switches everything. No manual edits, no restarts.
 - Ghostty or Alacritty terminal colors and cursor, selected in one config file
 - Wofi launcher and menus
 - Dunst notifications
-- Hyprlock lock screen
 - Firefox browser theme
 - Neovim default colorscheme
 
@@ -251,8 +250,7 @@ applications, keybindings, window rules, appearance, and animations. Theme palet
 live in `hypr/themes/*.lua`. `terminal.conf` and `hyprlock.conf` keep their own formats.
 
 Sync covers the apps already in this repository. Credentials, private keys,
-runtime locks, unrelated app profiles, `hypr/.wallpaper-state`, and the
-`hypr/.wallpaper` link stay local.
+runtime locks, unrelated app profiles, and `hypr/.wallpaper-state` stay local.
 The theme picker recreates wallpaper history when needed.
 
 Set default theme:
@@ -344,10 +342,25 @@ systemctl --user daemon-reload
 
 ### Lock Screen
 
-**Super+Alt+L** runs hyprlock. It shows the current wallpaper behind a clock and
-password field in the active theme's colors. The layout is `hypr/hyprlock.conf`;
-the theme picker copies `hypr/hyprlock/<theme>.conf` to `active.conf`, and both
-pickers point `hypr/.wallpaper` at the wallpaper they set.
+**Super+Alt+L** runs hyprlock with the LUKS screen: the same animated face and
+prompt window, plus a block clock with the date. It is Rose Pine whatever the
+desktop theme is. **Esc** clears what was typed.
+
+![Lock screen](screenshots/lain/hyprlock.png)
+
+`hypr/hyprlock.conf` draws the picture as a text label that shows the next
+line of `hypr/hyprlock/lain.pango` every 80 ms, and
+`hypr/scripts/lock-clock.sh` prints the clock into its panel. The clock, the
+password field and the wrong password line sit on the picture's 8x16 cell
+grid, counted from the centre of a 1920x1080 picture. Animating it costs about
+a quarter of a CPU core while the screen is locked.
+
+Regenerate the frames with:
+
+```bash
+python3 art/console_art.py art/src/luks.webp hypr/hyprlock/lain.pango --format markup \
+    --gamma 1.2 --window-center 0.7 --columns 240 --lines 67
+```
 
 ### Login Screen
 
@@ -355,6 +368,8 @@ pickers point `hypr/.wallpaper` at the wallpaper they set.
 as animated ASCII behind the login box, with vi keys. It starts in insert mode; **Esc** enters
 normal mode (**h/j/k/l** to move and cycle), **i** returns to typing.
 **F3** suspends and **F8** reboots into Windows.
+
+![Login screen](screenshots/lain/ly.png)
 
 ```bash
 ~/hyprdots/boot/ly-theme.sh          # install
@@ -375,6 +390,14 @@ python3 art/console_art.py art/src/ly.gif ly/lain.dur --format dur --gamma 1.3 -
 
 The look carries through the boot, each stage with its own picture: a GRUB
 theme, then a passphrase window over an animated face at the LUKS prompt.
+
+![GRUB menu](screenshots/lain/grub.png)
+
+![LUKS passphrase prompt](screenshots/lain/luks.png)
+
+The pictures here come from the real programs under test: GRUB and the
+initramfs hook booted in QEMU, ly run in a pseudo-terminal and drawn with the
+console font, hyprlock in a nested Hyprland.
 
 ```bash
 ~/hyprdots/boot/grub-theme.sh        # GRUB theme and menu entries, --undo restores the stock ones
@@ -445,8 +468,7 @@ System theme sets the Neovim default via `~/.config/nvim/.theme`. All themes rem
 3. `~/.config/ghostty/themes/<theme-name>.conf` and `~/.config/alacritty/themes/<theme-name>.toml` - Terminal palettes
 4. `~/.config/wofi/themes/<theme-name>.css` - Launcher styling
 5. `~/.config/dunst/themes/<theme-name>.conf` - Notification colors
-6. `~/.config/hypr/hyprlock/<theme-name>.conf` - Lock screen colors
-7. `~/Wallpapers/<theme-name>/` - Theme wallpapers
+6. `~/Wallpapers/<theme-name>/` - Theme wallpapers
 
 Add to picker in `theme-toggle.sh`.
 Terminal palette paths are derived from the theme name; the other components
@@ -474,8 +496,8 @@ hyprdots/
 ├── boot/            Installers for the GRUB, LUKS and login screen themes
 ├── dunst/           Notification daemon config
 ├── hypr/            Hyprland compositor config
-│   ├── hyprlock/    Per-theme lock screen colors
-│   ├── scripts/     Theme toggle, wallpaper picker
+│   ├── hyprlock/    Lock screen frames
+│   ├── scripts/     Theme toggle, wallpaper picker, lock screen clock
 │   ├── terminal.conf Terminal selection and optional path overrides
 │   └── themes/      Per-theme border colors
 ├── art/             Generators and source pictures for the login and boot screens
