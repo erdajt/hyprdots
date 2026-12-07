@@ -15,7 +15,7 @@ TEXT = (
     "letsalllovelain."
 )
 DUR_SHADES_DARK_TO_LIGHT = (13, 11, 15, 10, 9)
-SHADE_CUTS = (0.2, 0.55, 0.92)
+SHADE_QUANTILES = (0.35, 0.65, 0.87)
 TOP_MARGIN = 2
 FRAMERATE = 12.0
 HOLD_SECONDS_AND_GLITCH_SEED = ((9.0, None), (0.0, 1), (0.0, 2), (14.0, None), (0.0, 3), (0.0, 4), (0.0, 5))
@@ -32,10 +32,8 @@ def luminance(image, columns, lines):
 
 def shade_levels(pixels):
     ordered = sorted(pixels)
-    low = ordered[len(ordered) // 50]
-    high = ordered[-len(ordered) // 50]
-    span = max(high - low, 1)
-    return [sum((value - low) / span >= cut for cut in SHADE_CUTS) for value in pixels]
+    cuts = [ordered[int(len(ordered) * quantile)] for quantile in SHADE_QUANTILES]
+    return [sum(value >= cut for cut in cuts) for value in pixels]
 
 
 def wall(levels, columns, lines):

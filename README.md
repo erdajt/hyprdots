@@ -367,7 +367,7 @@ The wall is generated for a 240x67 console (1920x1080 with an 8x16 font).
 Regenerate it for another image or size:
 
 ```bash
-python3 ly/lain.py ~/Wallpapers/lain-ascii.jpg ly/lain.dur --columns 240 --lines 67
+python3 ly/lain.py Wallpapers/lain.png ly/lain.dur --columns 240 --lines 67
 ```
 
 ### Wallpaper Picker
