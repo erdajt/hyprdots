@@ -47,10 +47,11 @@ Card {
     }
 
     function follow() {
+        const here = status.details ? status.details.location : null;
         if (status.state === "disconnected" || status.state === "error")
             globe.rest();
-        else if (status.state === "connected" && location && location.latitude !== undefined && location.mullvad_exit_ip)
-            globe.fly(location.latitude, location.longitude);
+        else if (status.state === "connected" && here && here.latitude !== undefined && here.mullvad_exit_ip)
+            globe.fly(here.latitude, here.longitude);
     }
 
     title: "protocol 7"
