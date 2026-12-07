@@ -43,8 +43,8 @@ hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = tru
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 
 hl.bind(mod .. " + W", hl.dsp.global("quickshell:wallpapers"))
-hl.bind(mod .. " + D", hl.dsp.global("quickshell:dashboard"))
-hl.bind(mod .. " + ALT + D", hl.dsp.exec_cmd("dunstctl close-all"))
+hl.bind(mod .. " + D", hl.dsp.exec_cmd("dunstctl close-all"))
+hl.bind(mod .. " + ALT + D", hl.dsp.global("quickshell:dashboard"))
 
 local screenshot = "$HOME/.config/hypr/scripts/grimblast/grimblast"
 local screenshot_path = "~/P9/dump/screenshots/$(date +%Y%m%d_%H%M%S).png"
