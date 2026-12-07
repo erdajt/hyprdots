@@ -354,6 +354,7 @@ pickers point `hypr/.wallpaper` at the wallpaper they set.
 `ly/` is a Rose Pine login screen for ly 1.4 on the Linux console: a wall of
 text shaded into Lain, with vi keys. It starts in insert mode; **Esc** enters
 normal mode (**h/j/k/l** to move and cycle), **i** returns to typing.
+**F3** suspends and **F8** reboots into Windows.
 
 ```bash
 ~/hyprdots/boot/ly-theme.sh          # install
@@ -368,6 +369,30 @@ Regenerate it for another image or size:
 
 ```bash
 python3 ly/lain.py Wallpapers/lain.png ly/lain.dur --columns 240 --lines 67
+```
+
+### Boot Screens
+
+The same wall carries through the boot: a GRUB theme, then a console screen
+behind the LUKS passphrase prompt.
+
+```bash
+~/hyprdots/boot/grub-theme.sh        # GRUB theme, --undo restores /etc/default/grub
+~/hyprdots/boot/luks-theme.sh        # initramfs hook before encrypt, --undo removes it
+~/hyprdots/boot/dual-boot.sh         # Windows entry in GRUB, GRUB first in the firmware
+```
+
+All three need sudo. `grub-theme.sh` builds the theme from `grub/theme.txt`,
+the wallpaper and the CaskaydiaCove font, and keeps the old menu as
+`/boot/grub/grub.cfg.bak`. `luks-theme.sh` rebuilds every unified kernel image
+and first copies each to `<name>.efi.bak`; if the new one does not boot, press
+**c** in GRUB and run `chainloader /EFI/Linux/<name>.efi.bak` then `boot`.
+
+The LUKS screen exists for 240x67 and 100x37 consoles and the hook picks by
+framebuffer size. Regenerate one with:
+
+```bash
+python3 ly/lain.py Wallpapers/lain.png luks/lain-240x67.ans --format ansi --columns 240 --lines 67
 ```
 
 ### Wallpaper Picker
@@ -426,13 +451,15 @@ hyprdots/
 ├── ghostty/         Ghostty config, native themes, and opacity/reload helper
 ├── fontconfig/      Cascadia font hinting
 ├── systemd/         Optional Ghostty service workaround
-├── boot/            Bootloader and login screen theming scripts
+├── boot/            Installers for the GRUB, LUKS and login screen themes
 ├── dunst/           Notification daemon config
 ├── hypr/            Hyprland compositor config
 │   ├── hyprlock/    Per-theme lock screen colors
 │   ├── scripts/     Theme toggle, wallpaper picker
 │   ├── terminal.conf Terminal selection and optional path overrides
 │   └── themes/      Per-theme border colors
+├── grub/            GRUB theme layout
+├── luks/            Initramfs hook and console screens for the LUKS prompt
 ├── ly/              Login screen config, palette, and wall generator
 ├── waybar/          Status bar config
 │   └── themes/      Per-theme CSS
@@ -449,7 +476,7 @@ hyprdots/
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
-bash -n hypr/scripts/terminal.sh hypr/scripts/theme-toggle.sh alacritty/opacity.sh boot/ly-theme.sh
+bash -n hypr/scripts/terminal.sh hypr/scripts/theme-toggle.sh alacritty/opacity.sh boot/*.sh
 ghostty +validate-config --config-file="$PWD/ghostty/config.ghostty"
 ```
 
