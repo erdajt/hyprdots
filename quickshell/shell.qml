@@ -11,29 +11,36 @@ ShellRoot {
         model: [
             { name: "launcher", description: "Open the launcher", component: launcher },
             { name: "wallpapers", description: "Pick a wallpaper", component: wallpapers },
-            { name: "themes", description: "Pick a theme", component: themes }
+            { name: "themes", description: "Pick a theme", component: themes, shown: false },
+            { name: "dashboard", description: "Show the dashboard", component: dashboard, shown: true }
         ]
 
         Scope {
             required property var modelData
 
+            PersistentProperties {
+                id: state
+                reloadableId: modelData.name
+                property bool shown: modelData.shown || false
+            }
+
             LazyLoader {
                 id: loader
-                active: false
+                active: state.shown
                 component: modelData.component
             }
 
             Connections {
                 target: loader.item
                 function onDismissed() {
-                    loader.active = false;
+                    state.shown = false;
                 }
             }
 
             GlobalShortcut {
                 name: modelData.name
                 description: modelData.description
-                onPressed: loader.active = !loader.active
+                onPressed: state.shown = !state.shown
             }
         }
     }
@@ -51,5 +58,10 @@ ShellRoot {
     Component {
         id: themes
         ThemePicker {}
+    }
+
+    Component {
+        id: dashboard
+        Dashboard {}
     }
 }
