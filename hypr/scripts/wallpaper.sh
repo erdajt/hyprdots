@@ -29,7 +29,8 @@ get() {
 }
 
 list() {
-    local folder="${THEME_FOLDER[$1]:-}"
+    local folder=""
+    [[ -z "$1" ]] || folder="${THEME_FOLDER[$1]:-}"
     for dir in ${folder:+"$WALLPAPERS/$folder"} "$WALLPAPERS/dynamic" "$WALLPAPERS"; do
         [[ -d "$dir" ]] || continue
         find "$dir" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.gif' \

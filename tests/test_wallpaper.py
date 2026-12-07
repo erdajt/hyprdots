@@ -76,6 +76,10 @@ class WallpaperTests(unittest.TestCase):
         self.assertIn(str(walls / "a.png"), listed)
         self.assertFalse(any(path.endswith((".ascii.png", "glyphs.png", ".txt")) for path in listed))
 
+    def test_list_without_a_theme_lists_the_shared_folders(self):
+        (self.home / "Wallpapers/a.png").touch()
+        self.assertIn(str(self.home / "Wallpapers/a.png"), self.run_script("list", "").stdout.split())
+
     def test_missing_wallpaper_changes_nothing(self):
         failed = self.run_script("set", "nord", str(self.home / "gone.png"), check=False)
         self.assertNotEqual(failed.returncode, 0)

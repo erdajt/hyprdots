@@ -27,7 +27,7 @@ Picker {
     }
 
     Process {
-        running: true
+        running: Theme.name !== ""
         command: [wallpapers.scripts + "wallpaper.sh", "list", Theme.name]
         stdout: StdioCollector {
             onStreamFinished: {
