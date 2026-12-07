@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+"""Turn an image or animation into colored ASCII for the ly login (dur) or the LUKS prompt (steps)."""
+import argparse
+import colorsys
+import gzip
+import json
+import math
+from pathlib import Path
+import random
+import struct
+import subprocess
+
+CONSOLE_FONT = "/usr/share/kbd/consolefonts/default8x16.psfu.gz"
+ZONE_COLUMNS, ZONE_ROWS = 2, 4
+PALETTE = ("191724", "eb6f92", "31748f", "f6c177", "9ccfd8", "c4a7e7", "ebbcba", "e0def4",
+           "6e6a86", "1f1d2e", "26233a", "403d52", "524f67", "c4a7e7", "908caa", "e0def4")
+LEVEL_STEPS = 8
+LOVE, PINE, GOLD, FOAM, IRIS, ROSE, TEXT, MUTED, OVERLAY, HIGHLIGHT_MED, HIGHLIGHT_HIGH, SUBTLE = (
+    1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 14)
+DUR_COLOR_OF_SLOT = (1, 5, 3, 7, 2, 6, 4, 8, 9, 13, 11, 15, 10, 14, 12, 16)
+MAIN_SLOTS = (OVERLAY, HIGHLIGHT_MED, HIGHLIGHT_HIGH, MUTED, SUBTLE, IRIS, ROSE, TEXT)
+ACCENT_SLOTS = (HIGHLIGHT_MED, PINE, LOVE, GOLD)
+ACCENT_HUE_DISTANCE = 0.2
+ACCENT_SATURATION = 0.3
+MAX_FRAMES = 24
+STILL_FRAMES = 16
+LY_TOP_MARGIN, LY_BOTTOM_MARGIN = 2, 1
+WINDOW_WIDTH = 66
+KEYS = " enter connect   esc plain prompt "
+LOGO = ("█   ▄▀█ █ █▄ █", "█▄▄ █▀█ █ █ ▀█")
+
+
+def glyph_zones():
+    data = gzip.open(CONSOLE_FONT).read()
+    if data[:2] == b"\x36\x04":
+        offset, width, height = 4, 8, data[3]
+    else:
+        offset, height, width = struct.unpack_from("<I", data, 8)[0], *struct.unpack_from("<II", data, 24)
+    row_bytes = (width + 7) // 8
+    zones = {}
+    for code in range(0x20, 0x7f):
+        glyph = data[offset + code * height * row_bytes:]
+        ink = [0] * (ZONE_COLUMNS * ZONE_ROWS)
+        for y in range(height):
+            for x in range(width):
+                if glyph[y * row_bytes + x // 8] & (0x80 >> x % 8):
+                    ink[y * ZONE_ROWS // height * ZONE_COLUMNS + x * ZONE_COLUMNS // width] += 1
+        zone_pixels = width * height / len(ink)
+        zones[chr(code)] = tuple(count / zone_pixels for count in ink)
+    return zones, width, height
+
+
+def magick_frames(source, crop, size, gravity, detail):
+    command = ["magick", str(source), "-coalesce", "-resize", f"{crop}^", "-gravity", gravity, "-extent", crop,
+               *(["-colorspace", "Gray"] if detail else []), "-resize", f"{size[0]}x{size[1]}!",
+               *(["-unsharp", "0x1+0.7+0"] if detail else []), "-depth", "8", "gray:-" if detail else "rgb:-"]
+    channels = 1 if detail else 3
+    pixels = subprocess.run(command, check=True, capture_output=True).stdout
+    length = size[0] * size[1] * channels
+    frames = [pixels[start:start + length] for start in range(0, len(pixels), length)]
+    return frames[::max(1, math.ceil(len(frames) / MAX_FRAMES))]
+
+
+def moving_light(gray, colors, columns, lines, phase):
+    gray_width, band = columns * ZONE_COLUMNS, phase * lines
+    lit_gray, lit_colors = bytearray(), bytearray()
+    for y in range(lines):
+        distance = min(abs(y - band), lines - abs(y - band))
+        gain = 1 + 0.05 * math.sin(2 * math.pi * phase) + 0.35 * math.exp(-(distance / 3) ** 2)
+        shift = round(1.2 * math.sin(2 * math.pi * phase + y * 0.4))
+        for zone_row in range(y * ZONE_ROWS, (y + 1) * ZONE_ROWS):
+            row = gray[zone_row * gray_width:(zone_row + 1) * gray_width]
+            row = row[shift * ZONE_COLUMNS:] + row[:shift * ZONE_COLUMNS]
+            lit_gray += bytes(min(255, int(value * gain)) for value in row)
+        row = colors[y * columns * 3:(y + 1) * columns * 3]
+        lit_colors += row[shift * 3:] + row[:shift * 3]
+    return bytes(lit_gray), bytes(lit_colors)
+
+
+def dominant_hue(colors):
+    x = y = 0.0
+    for i in range(0, len(colors), 3):
+        hue, saturation, _ = colorsys.rgb_to_hsv(colors[i] / 255, colors[i + 1] / 255, colors[i + 2] / 255)
+        x += math.cos(2 * math.pi * hue) * saturation
+        y += math.sin(2 * math.pi * hue) * saturation
+    return math.atan2(y, x) / (2 * math.pi) % 1
+
+
+def lightness(slot):
+    red, green, blue = (int(PALETTE[slot][i:i + 2], 16) / 255 for i in (0, 2, 4))
+    return (0.2126 * red ** 2.2 + 0.7152 * green ** 2.2 + 0.0722 * blue ** 2.2) ** (1 / 3)
+
+
+class Converter:
+    def __init__(self, columns, lines, low, high, gamma, main_hue):
+        self.columns, self.lines = columns, lines
+        self.low, self.high, self.gamma, self.main_hue = low, high, gamma, main_hue
+        zones, _, _ = glyph_zones()
+        densest = max(sum(zone) / len(zone) for zone in zones.values())
+        brightest = (lightness(TEXT) - lightness(0)) * densest
+        self.inks = {
+            slots: [(char, slot, [ink * (lightness(slot) - lightness(0)) / brightest for ink in zone])
+                    for char, zone in zones.items() for slot in slots]
+            for slots in (MAIN_SLOTS, ACCENT_SLOTS)
+        }
+        self.best = {}
+
+    def cell(self, levels, slots):
+        key = (slots, *(round(level * LEVEL_STEPS) for level in levels))
+        if key not in self.best:
+            wanted = [step / LEVEL_STEPS for step in key[1:]]
+            char, slot, _ = min(self.inks[slots], key=lambda ink: sum(
+                (have - want) ** 2 for have, want in zip(ink[2], wanted)))
+            self.best[key] = (char, slot)
+        return self.best[key]
+
+    def slots(self, red, green, blue):
+        hue, saturation, _ = colorsys.rgb_to_hsv(red / 255, green / 255, blue / 255)
+        hue_distance = min(abs(hue - self.main_hue), 1 - abs(hue - self.main_hue))
+        return ACCENT_SLOTS if saturation > ACCENT_SATURATION and hue_distance > ACCENT_HUE_DISTANCE else MAIN_SLOTS
+
+    def screen(self, gray, colors):
+        gray_width = self.columns * ZONE_COLUMNS
+        scale = 1 / (255 * (self.high - self.low))
+        rows = []
+        for y in range(self.lines):
+            row = []
+            for x in range(self.columns):
+                levels = [
+                    min(1.0, max(0.0, (gray[(y * ZONE_ROWS + zy) * gray_width + x * ZONE_COLUMNS + zx]
+                                       - 255 * self.low) * scale)) ** self.gamma
+                    for zy in range(ZONE_ROWS) for zx in range(ZONE_COLUMNS)
+                ]
+                cell = (y * self.columns + x) * 3
+                row.append(self.cell(levels, self.slots(*colors[cell:cell + 3])))
+            rows.append(row)
+        return rows
+
+
+def glitched(rows, seed):
+    rng = random.Random(seed)
+    rows = list(rows)
+    for _ in range(rng.randint(1, 3)):
+        start = rng.randrange(len(rows) - 3)
+        shift = rng.choice((-1, 1)) * rng.randint(2, 9)
+        for y in range(start, start + rng.randint(1, 3)):
+            rows[y] = rows[y][shift:] + rows[y][:shift]
+    return rows
+
+
+def sgr(slot):
+    return f"\033[{1 if slot >= 8 else 22};{30 + slot % 8}m"
+
+
+def paint(y, x, cells):
+    out = [f"\033[{y + 1};{x + 1}H"]
+    color = None
+    for char, slot in cells:
+        if char != " " and slot != color:
+            out.append(sgr(slot))
+            color = slot
+        out.append(char)
+    return "".join(out)
+
+
+def changes(before, after, hidden):
+    out = []
+    for y, row in enumerate(after):
+        x = 0
+        while x < len(row):
+            if (before is not None and row[x] == before[y][x]) or (y, x) in hidden:
+                x += 1
+                continue
+            end = x
+            while end < len(row) and (y, end) not in hidden and (before is None or row[end] != before[y][end]):
+                end += 1
+            out.append(paint(y, x, row[x:end]))
+            x = end
+    return "".join(out)
+
+
+def window(columns, lines, center):
+    inner = WINDOW_WIDTH - 2
+    title, tag = "─ present day, present time ", "[ sealed ]─"
+    field_width = inner - 10
+
+    def line(*segments):
+        used = sum(len(text) for _, text in segments)
+        return [(IRIS, "│"), *segments, (TEXT, " " * (inner - used)), (IRIS, "│")]
+
+    rows = [
+        [(IRIS, "┌" + title + "─" * (inner - len(title) - len(tag))), (LOVE, tag[:-1]), (IRIS, "─┐")],
+        line(),
+        line((ROSE, "   " + LOGO[0] + "   "), (TEXT, "copland os enterprise"), (MUTED, " // "), (FOAM, "navi")),
+        line((ROSE, "   " + LOGO[1] + "   "), (GOLD, "layer 00"), (MUTED, " :: "), (SUBTLE, "the wired asks who you are")),
+        line(),
+        line((IRIS, '   "no matter where you go, everyone is connected."')),
+        line(),
+        line((MUTED, "   ┌" + "─" * (field_width + 4) + "┐")),
+        line((MUTED, "   │ "), (ROSE, "> "), (TEXT, " " * field_width), (MUTED, " │")),
+        line((MUTED, "   └" + "─" * (field_width + 4) + "┘")),
+        line(),
+        [(IRIS, "└" + "─" * (inner - len(KEYS) - 1)), (MUTED, KEYS), (IRIS, "─┘")],
+    ]
+    top, left = round(lines * center - len(rows) / 2), (columns - WINDOW_WIDTH) // 2
+    drawn = "".join(
+        f"\033[{top + offset + 1};{left + 1}H" + "".join(sgr(slot) + text for slot, text in row)
+        for offset, row in enumerate(rows)
+    )
+    hidden = {(top + offset, left + x) for offset in range(len(rows)) for x in range(WINDOW_WIDTH)}
+    return drawn, hidden, (top + 9, left + 9, field_width), (top + 11, left + 5)
+
+
+def steps(screens, columns, lines, frame_seconds, window_center):
+    drawn, hidden, field, status = window(columns, lines, window_center)
+    out = [
+        " ".join(str(number) for number in (*field, *status, len(screens), frame_seconds)),
+        "\033[?25l\033[2J" + changes(None, screens[0], hidden) + drawn + "\033[H",
+        *(changes(screens[n], screens[(n + 1) % len(screens)], hidden) + "\033[H" for n in range(len(screens))),
+    ]
+    return "".join(step + "\n" for step in out).encode()
+
+
+def dur(screens, columns, lines, frame_seconds, _):
+    frames = []
+    for number, rows in enumerate(screens, 1):
+        rows = [row if LY_TOP_MARGIN <= y < lines - LY_BOTTOM_MARGIN else [(" ", TEXT)] * columns
+                for y, row in enumerate(rows)]
+        frames.append({
+            "frameNumber": number,
+            "delay": 0.0,
+            "contents": ["".join(char for char, _ in row) for row in rows],
+            "colorMap": [[[DUR_COLOR_OF_SLOT[row[x][1]], 0] for row in rows] for x in range(columns)],
+        })
+    movie = {"DurMovie": {
+        "formatVersion": 7,
+        "colorFormat": "16",
+        "preferredFont": "fixed",
+        "encoding": "utf-8",
+        "name": "lain",
+        "artist": "",
+        "framerate": 1 / frame_seconds,
+        "sizeX": columns,
+        "sizeY": lines,
+        "extra": None,
+        "frames": frames,
+    }}
+    return gzip.compress(json.dumps(movie).encode(), mtime=0)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--format", choices=("dur", "steps"), required=True)
+    parser.add_argument("--columns", type=int, default=240)
+    parser.add_argument("--lines", type=int, default=67)
+    parser.add_argument("--gravity", default="center")
+    parser.add_argument("--gamma", type=float, default=1.0, help="below 1 lifts the dark areas")
+    parser.add_argument("--frame-seconds", type=float, default=0.1)
+    parser.add_argument("--window-center", type=float, default=0.5, help="height of the prompt window, 0 top to 1 bottom")
+    args = parser.parse_args()
+
+    _, cell_width, cell_height = glyph_zones()
+    crop = f"{args.columns * cell_width}x{args.lines * cell_height}"
+    grays = magick_frames(args.source, crop, (args.columns * ZONE_COLUMNS, args.lines * ZONE_ROWS), args.gravity, True)
+    colors = magick_frames(args.source, crop, (args.columns, args.lines), args.gravity, False)
+    frames = list(zip(grays, colors))
+    still = len(frames) == 1
+    if still:
+        frames = [moving_light(*frames[0], args.columns, args.lines, n / STILL_FRAMES) for n in range(STILL_FRAMES)]
+
+    spread = sorted(grays[0])
+    low, high = spread[len(spread) // 50] / 255, spread[-len(spread) // 50] / 255
+    converter = Converter(args.columns, args.lines, low, max(high, low + 0.01), args.gamma, dominant_hue(colors[0]))
+    screens = [converter.screen(gray, color) for gray, color in frames]
+    if still:
+        screens[5], screens[11] = glitched(screens[5], 1), glitched(screens[11], 2)
+
+    write = steps if args.format == "steps" else dur
+    args.output.write_bytes(write(screens, args.columns, args.lines, args.frame_seconds, args.window_center))
+
+
+if __name__ == "__main__":
+    main()
