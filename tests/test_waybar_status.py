@@ -2,6 +2,8 @@
 import importlib.util
 import json
 import os
+import signal
+import time
 from pathlib import Path
 import subprocess
 import tempfile
@@ -72,6 +74,26 @@ class VpnTests(unittest.TestCase):
 
     def test_connecting(self):
         self.assertEqual(waybar_vpn.line({"state": "connecting", "details": None})["class"], "connecting")
+
+
+class StreamTests(unittest.TestCase):
+    def test_mullvad_stream_ends_with_the_script(self):
+        with tempfile.TemporaryDirectory(prefix="hyprdots-test-") as temp:
+            root = Path(temp)
+            pid_file = root / "pid"
+            (root / "mullvad").write_text(f'#!/bin/sh\necho $$ > "{pid_file}"\necho \'{{"state":"disconnected"}}\'\nexec sleep 60\n')
+            (root / "mullvad").chmod(0o755)
+            env = {**os.environ, "PATH": f"{root}:/usr/bin:/bin"}
+            script = subprocess.Popen([ROOT / "hypr/scripts/waybar-vpn.py"], env=env, stdout=subprocess.PIPE, text=True)
+            self.assertIn("exposed", script.stdout.readline())
+            stream = int(pid_file.read_text())
+            script.send_signal(signal.SIGTERM)
+            script.wait()
+            for _ in range(50):
+                if not Path(f"/proc/{stream}").exists():
+                    break
+                time.sleep(0.05)
+            self.assertFalse(Path(f"/proc/{stream}").exists())
 
 
 if __name__ == "__main__":

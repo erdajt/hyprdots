@@ -1,5 +1,6 @@
 #!/usr/bin/python3
 """Turns mullvad's status stream into waybar lines, and connects or disconnects with --toggle."""
+import ctypes
 import json
 import shutil
 import signal
@@ -29,11 +30,17 @@ def toggle():
     subprocess.run(["mullvad", command], check=True)
 
 
+def die_with_parent():
+    # waybar ends this script on a restart; without this the mullvad stream it reads would live on
+    ctypes.CDLL(None, use_errno=True).prctl(1, signal.SIGTERM)
+
+
 def follow():
     if not shutil.which("mullvad"):
         print(json.dumps({"text": ""}), flush=True)
         signal.pause()
-    stream = subprocess.Popen(["mullvad", "status", "-j", "listen"], stdout=subprocess.PIPE, text=True)
+    stream = subprocess.Popen(["mullvad", "status", "-j", "listen"], stdout=subprocess.PIPE, text=True,
+                              preexec_fn=die_with_parent)
     for raw in stream.stdout:
         try:
             print(json.dumps(line(json.loads(raw)), ensure_ascii=False), flush=True)
