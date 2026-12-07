@@ -1,0 +1,19 @@
+#!/bin/sh
+set -e
+
+. "$pkgdatadir/grub-mkconfig_lib"
+. /etc/os-release
+
+UKI_DIR="/boot/EFI/Linux"
+
+device="$("$grub_probe" --target=device "$UKI_DIR")"
+path="$(make_system_path_relative_to_its_root "$UKI_DIR")"
+
+# the order the uki command gives them, so the default entry stays the same image
+find "$UKI_DIR" -maxdepth 1 -name '*.efi' -printf '%f\n' | sort -rV | while read -r uki; do
+    name="${uki%.efi}"
+    echo "menuentry '$(echo "$name" | tr - ' ')' --class $ID --class gnu-linux --class os \$menuentry_id_option 'uki-$name' {"
+    prepare_grub_to_access_device "$device" | grub_add_tab
+    echo "	chainloader $path/$uki"
+    echo "}"
+done

@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Turn an image or animation into colored ASCII for the ly login (dur) or the LUKS prompt (steps)."""
+"""Turn an image or animation into colored ASCII: a dur file for ly, console steps for the LUKS prompt, or a PNG."""
 import argparse
 import colorsys
 import gzip
+import io
 import json
 import math
 from pathlib import Path
 import random
 import struct
 import subprocess
+
+from PIL import Image
 
 CONSOLE_FONT = "/usr/share/kbd/consolefonts/default8x16.psfu.gz"
 ZONE_COLUMNS, ZONE_ROWS = 2, 4
@@ -30,23 +33,31 @@ KEYS = " enter connect   esc plain prompt "
 LOGO = ("█   ▄▀█ █ █▄ █", "█▄▄ █▀█ █ █ ▀█")
 
 
-def glyph_zones():
+def console_font():
     data = gzip.open(CONSOLE_FONT).read()
     if data[:2] == b"\x36\x04":
         offset, width, height = 4, 8, data[3]
     else:
         offset, height, width = struct.unpack_from("<I", data, 8)[0], *struct.unpack_from("<II", data, 24)
     row_bytes = (width + 7) // 8
-    zones = {}
+    glyphs = {}
     for code in range(0x20, 0x7f):
         glyph = data[offset + code * height * row_bytes:]
+        glyphs[chr(code)] = [[bool(glyph[y * row_bytes + x // 8] & (0x80 >> x % 8)) for x in range(width)]
+                             for y in range(height)]
+    return glyphs, width, height
+
+
+def glyph_zones():
+    glyphs, width, height = console_font()
+    zone_pixels = width * height / (ZONE_COLUMNS * ZONE_ROWS)
+    zones = {}
+    for char, rows in glyphs.items():
         ink = [0] * (ZONE_COLUMNS * ZONE_ROWS)
-        for y in range(height):
-            for x in range(width):
-                if glyph[y * row_bytes + x // 8] & (0x80 >> x % 8):
-                    ink[y * ZONE_ROWS // height * ZONE_COLUMNS + x * ZONE_COLUMNS // width] += 1
-        zone_pixels = width * height / len(ink)
-        zones[chr(code)] = tuple(count / zone_pixels for count in ink)
+        for y, row in enumerate(rows):
+            for x, lit in enumerate(row):
+                ink[y * ZONE_ROWS // height * ZONE_COLUMNS + x * ZONE_COLUMNS // width] += lit
+        zones[char] = tuple(count / zone_pixels for count in ink)
     return zones, width, height
 
 
@@ -248,11 +259,24 @@ def dur(screens, columns, lines, frame_seconds, _):
     return gzip.compress(json.dumps(movie).encode(), mtime=0)
 
 
+def png(screens, columns, lines, _frame_seconds, _window_center):
+    glyphs, width, height = console_font()
+    image = Image.new("RGB", (columns * width, lines * height), "#" + PALETTE[0])
+    masks = {char: Image.frombytes("L", (width, height), bytes(255 * lit for row in rows for lit in row))
+             for char, rows in glyphs.items()}
+    for y, row in enumerate(screens[0]):
+        for x, (char, slot) in enumerate(row):
+            image.paste("#" + PALETTE[slot], (x * width, y * height), masks[char])
+    out = io.BytesIO()
+    image.save(out, "PNG")
+    return out.getvalue()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--format", choices=("dur", "steps"), required=True)
+    parser.add_argument("--format", choices=("dur", "steps", "png"), required=True)
     parser.add_argument("--columns", type=int, default=240)
     parser.add_argument("--lines", type=int, default=67)
     parser.add_argument("--gravity", default="center")
@@ -266,7 +290,7 @@ def main():
     grays = magick_frames(args.source, crop, (args.columns * ZONE_COLUMNS, args.lines * ZONE_ROWS), args.gravity, True)
     colors = magick_frames(args.source, crop, (args.columns, args.lines), args.gravity, False)
     frames = list(zip(grays, colors))
-    still = len(frames) == 1
+    still = len(frames) == 1 and args.format != "png"
     if still:
         frames = [moving_light(*frames[0], args.columns, args.lines, n / STILL_FRAMES) for n in range(STILL_FRAMES)]
 
@@ -277,7 +301,7 @@ def main():
     if still:
         screens[5], screens[11] = glitched(screens[5], 1), glitched(screens[11], 2)
 
-    write = steps if args.format == "steps" else dur
+    write = {"dur": dur, "steps": steps, "png": png}[args.format]
     args.output.write_bytes(write(screens, args.columns, args.lines, args.frame_seconds, args.window_center))
 
 

@@ -19,13 +19,13 @@ SIZE = (1920, 1080)
 FAINTEST_LEVEL = 0.06
 GLOW_RADIUS = 50
 GLOW_STRENGTH = 0.22
-LINE_WIDENING = 7
 RAMPS = {
     "rose-pine": ((0.0, "1b1927"), (0.2, "26233a"), (0.4, "403d52"), (0.6, "524f67"), (0.78, "6e6a86"),
                   (0.9, "908caa"), (1.0, "ebbcba")),
     "night": ((0.0, "1b1b29"), (0.12, "24283b"), (0.3, "3b4261"), (0.48, "565f89"), (0.64, "7aa2f7"),
               (0.78, "bb9af7"), (0.9, "ebbcba"), (1.0, "e0def4")),
 }
+GRAVITY = {"north": 0.0, "center": 0.5, "south": 1.0}
 BACKGROUNDS = {"rose-pine": "#191724", "night": "#191826"}
 
 
@@ -46,11 +46,13 @@ def main():
     parser.add_argument("image", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--ramp", choices=sorted(RAMPS), default="rose-pine")
+    parser.add_argument("--gravity", choices=("north", "center", "south"), default="center")
+    parser.add_argument("--line-width", type=int, default=1, help="odd; widens thin dark lines so letters catch them")
     parser.add_argument("--gamma", type=float, default=0.7, help="below 1 lifts the dark areas")
     args = parser.parse_args()
 
-    levels = ImageOps.fit(Image.open(args.image).convert("L"), SIZE, Image.LANCZOS)
-    levels = ImageOps.autocontrast(levels, cutoff=1).filter(ImageFilter.MinFilter(LINE_WIDENING))
+    levels = ImageOps.fit(Image.open(args.image).convert("L"), SIZE, Image.LANCZOS, centering=(0.5, GRAVITY[args.gravity]))
+    levels = ImageOps.autocontrast(levels, cutoff=1).filter(ImageFilter.MinFilter(args.line_width))
     glow = levels.filter(ImageFilter.GaussianBlur(GLOW_RADIUS)).point(lambda value: value * GLOW_STRENGTH)
     levels = ImageChops.screen(levels, glow).filter(ImageFilter.BoxBlur(2)).load()
 
