@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Turn an image or animation into colored ASCII: a dur file for ly, console steps for the LUKS prompt, or a PNG."""
 import argparse
+import bisect
+import collections
 import colorsys
 import gzip
 import io
@@ -15,14 +17,27 @@ from PIL import Image
 
 CONSOLE_FONT = "/usr/share/kbd/consolefonts/default8x16.psfu.gz"
 ZONE_COLUMNS, ZONE_ROWS = 2, 4
-PALETTE = ("191724", "eb6f92", "31748f", "f6c177", "9ccfd8", "c4a7e7", "ebbcba", "e0def4",
-           "6e6a86", "1f1d2e", "26233a", "403d52", "524f67", "c4a7e7", "908caa", "e0def4")
 LEVEL_STEPS = 8
+# a palette in console slot order, the slots a glyph takes by tone or for an off-hue accent, and the slots
+# that can sit behind a glyph: the console only shows its first eight there, and the light ones wash the picture out
+Scheme = collections.namedtuple("Scheme", "palette main accent backdrops")
 LOVE, PINE, GOLD, FOAM, IRIS, ROSE, TEXT, MUTED, OVERLAY, HIGHLIGHT_MED, HIGHLIGHT_HIGH, SUBTLE = (
     1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 14)
+PLAIN = Scheme(
+    ("191724", "eb6f92", "31748f", "f6c177", "9ccfd8", "c4a7e7", "ebbcba", "e0def4",
+     "6e6a86", "1f1d2e", "26233a", "403d52", "524f67", "c4a7e7", "908caa", "e0def4"),
+    (OVERLAY, HIGHLIGHT_MED, HIGHLIGHT_HIGH, MUTED, SUBTLE, IRIS, ROSE, TEXT),
+    (HIGHLIGHT_MED, PINE, LOVE, GOLD),
+    (0,),
+)
+SHADED = Scheme(
+    ("191724", "26233a", "403d52", "524f67", "6e6a86", "908caa", "ebbcba", "e0def4",
+     "eb6f92", "31748f", "f6c177", "9ccfd8", "c4a7e7", "1f1d2e", "21202e", "e0def4"),
+    (1, 2, 3, 4, 5, 12, 6, 7),
+    (2, 9, 8, 10),
+    (0, 1, 2, 3, 4),
+)
 DUR_COLOR_OF_SLOT = (1, 5, 3, 7, 2, 6, 4, 8, 9, 13, 11, 15, 10, 14, 12, 16)
-MAIN_SLOTS = (OVERLAY, HIGHLIGHT_MED, HIGHLIGHT_HIGH, MUTED, SUBTLE, IRIS, ROSE, TEXT)
-ACCENT_SLOTS = (HIGHLIGHT_MED, PINE, LOVE, GOLD)
 ACCENT_HUE_DISTANCE = 0.2
 ACCENT_SATURATION = 0.3
 MAX_FRAMES = 24
@@ -97,38 +112,69 @@ def dominant_hue(colors):
     return math.atan2(y, x) / (2 * math.pi) % 1
 
 
-def lightness(slot):
-    red, green, blue = (int(PALETTE[slot][i:i + 2], 16) / 255 for i in (0, 2, 4))
+def lightness(color):
+    red, green, blue = (int(color[i:i + 2], 16) / 255 for i in (0, 2, 4))
     return (0.2126 * red ** 2.2 + 0.7152 * green ** 2.2 + 0.0722 * blue ** 2.2) ** (1 / 3)
 
 
 class Converter:
-    def __init__(self, columns, lines, low, high, gamma, main_hue):
+    def __init__(self, columns, lines, low, high, gamma, main_hue, scheme):
         self.columns, self.lines = columns, lines
         self.low, self.high, self.gamma, self.main_hue = low, high, gamma, main_hue
+        self.scheme = scheme
         zones, _, _ = glyph_zones()
-        densest = max(sum(zone) / len(zone) for zone in zones.values())
-        brightest = (lightness(TEXT) - lightness(0)) * densest
-        self.inks = {
-            slots: [(char, slot, [ink * (lightness(slot) - lightness(0)) / brightest for ink in zone])
-                    for char, zone in zones.items() for slot in slots]
-            for slots in (MAIN_SLOTS, ACCENT_SLOTS)
-        }
+        base = lightness(scheme.palette[0])
+        span = lightness(scheme.palette[TEXT]) - base
+        if len(scheme.backdrops) == 1:
+            # glyphs alone only get as bright as the densest one, so that is what a full level means
+            span *= max(sum(zone) / len(zone) for zone in zones.values())
+        self.span = span
+        self.light = [lightness(color) - base for color in scheme.palette]
+        self.tone = [light / span for light in self.light]
+        self.backdrops = sorted(scheme.backdrops, key=lambda slot: self.tone[slot])
+        self.backdrop_tones = [self.tone[slot] for slot in self.backdrops]
+        if len(scheme.backdrops) > 1:
+            # a blank cell over a shade is a flat block: every cell keeps a glyph
+            del zones[" "]
+        self.zones = zones
+        self.shades = {}
         self.best = {}
 
-    def cell(self, levels, slots):
-        key = (slots, *(round(level * LEVEL_STEPS) for level in levels))
+    def shaded(self, front, back):
+        if (front, back) not in self.shades:
+            front_light, back_light = self.light[front], self.light[back]
+            self.shades[front, back] = [
+                (char, front, back, [(back_light + ink * (front_light - back_light)) / self.span for ink in zone])
+                for char, zone in self.zones.items()
+            ]
+        return self.shades[front, back]
+
+    def pairs(self, wanted, fronts):
+        if len(self.backdrops) == 1:
+            return [(front, self.backdrops[0]) for front in fronts]
+        darkest = max(0, bisect.bisect_right(self.backdrop_tones, min(wanted)) - 1)
+        backs = self.backdrops[darkest:darkest + 2]
+        fronts = sorted(fronts, key=lambda slot: self.tone[slot])
+        lightest = bisect.bisect_left([self.tone[slot] for slot in fronts], max(wanted))
+        fronts = fronts[max(0, lightest - 1):lightest + 3] or fronts[-1:]
+        return [(front, back) for back in backs for front in fronts if self.tone[front] > self.tone[back]] \
+            or [(fronts[-1], backs[0])]
+
+    def cell(self, levels, fronts):
+        key = (fronts, *(round(level * LEVEL_STEPS) for level in levels))
         if key not in self.best:
             wanted = [step / LEVEL_STEPS for step in key[1:]]
-            char, slot, _ = min(self.inks[slots], key=lambda ink: sum(
-                (have - want) ** 2 for have, want in zip(ink[2], wanted)))
-            self.best[key] = (char, slot)
+            pairs = self.pairs(wanted, fronts)
+            candidates = (shade for shades in zip(*(self.shaded(*pair) for pair in pairs)) for shade in shades)
+            self.best[key] = min(candidates, key=lambda shade: sum(
+                (have - want) ** 2 for have, want in zip(shade[3], wanted)))[:3]
         return self.best[key]
 
-    def slots(self, red, green, blue):
+    def fronts(self, red, green, blue):
         hue, saturation, _ = colorsys.rgb_to_hsv(red / 255, green / 255, blue / 255)
         hue_distance = min(abs(hue - self.main_hue), 1 - abs(hue - self.main_hue))
-        return ACCENT_SLOTS if saturation > ACCENT_SATURATION and hue_distance > ACCENT_HUE_DISTANCE else MAIN_SLOTS
+        accent = saturation > ACCENT_SATURATION and hue_distance > ACCENT_HUE_DISTANCE
+        return self.scheme.accent if accent else self.scheme.main
 
     def screen(self, gray, colors):
         gray_width = self.columns * ZONE_COLUMNS
@@ -143,7 +189,7 @@ class Converter:
                     for zy in range(ZONE_ROWS) for zx in range(ZONE_COLUMNS)
                 ]
                 cell = (y * self.columns + x) * 3
-                row.append(self.cell(levels, self.slots(*colors[cell:cell + 3])))
+                row.append(self.cell(levels, self.fronts(*colors[cell:cell + 3])))
             rows.append(row)
         return rows
 
@@ -166,7 +212,7 @@ def sgr(slot):
 def paint(y, x, cells):
     out = [f"\033[{y + 1};{x + 1}H"]
     color = None
-    for char, slot in cells:
+    for char, slot, _ in cells:
         if char != " " and slot != color:
             out.append(sgr(slot))
             color = slot
@@ -222,7 +268,7 @@ def window(columns, lines, center):
     return drawn, hidden, (top + 9, left + 9, field_width), (top + 11, left + 5)
 
 
-def steps(screens, columns, lines, frame_seconds, window_center):
+def steps(screens, columns, lines, frame_seconds, window_center, _scheme):
     drawn, hidden, field, status = window(columns, lines, window_center)
     out = [
         " ".join(str(number) for number in (*field, *status, len(screens), frame_seconds)),
@@ -232,16 +278,17 @@ def steps(screens, columns, lines, frame_seconds, window_center):
     return "".join(step + "\n" for step in out).encode()
 
 
-def dur(screens, columns, lines, frame_seconds, _):
+def dur(screens, columns, lines, frame_seconds, _window_center, _scheme):
     frames = []
     for number, rows in enumerate(screens, 1):
-        rows = [row if LY_TOP_MARGIN <= y < lines - LY_BOTTOM_MARGIN else [(" ", TEXT)] * columns
+        rows = [row if LY_TOP_MARGIN <= y < lines - LY_BOTTOM_MARGIN else [(" ", TEXT, 0)] * columns
                 for y, row in enumerate(rows)]
         frames.append({
             "frameNumber": number,
             "delay": 0.0,
-            "contents": ["".join(char for char, _ in row) for row in rows],
-            "colorMap": [[[DUR_COLOR_OF_SLOT[row[x][1]], 0] for row in rows] for x in range(columns)],
+            "contents": ["".join(cell[0] for cell in row) for row in rows],
+            "colorMap": [[[DUR_COLOR_OF_SLOT[row[x][1]], DUR_COLOR_OF_SLOT[row[x][2]] - 1] for row in rows]
+                         for x in range(columns)],
         })
     movie = {"DurMovie": {
         "formatVersion": 7,
@@ -259,14 +306,15 @@ def dur(screens, columns, lines, frame_seconds, _):
     return gzip.compress(json.dumps(movie).encode(), mtime=0)
 
 
-def png(screens, columns, lines, _frame_seconds, _window_center):
+def png(screens, columns, lines, _frame_seconds, _window_center, scheme):
     glyphs, width, height = console_font()
-    image = Image.new("RGB", (columns * width, lines * height), "#" + PALETTE[0])
+    image = Image.new("RGB", (columns * width, lines * height), "#" + scheme.palette[0])
     masks = {char: Image.frombytes("L", (width, height), bytes(255 * lit for row in rows for lit in row))
              for char, rows in glyphs.items()}
     for y, row in enumerate(screens[0]):
-        for x, (char, slot) in enumerate(row):
-            image.paste("#" + PALETTE[slot], (x * width, y * height), masks[char])
+        for x, (char, front, back) in enumerate(row):
+            image.paste("#" + scheme.palette[back], (x * width, y * height, (x + 1) * width, (y + 1) * height))
+            image.paste("#" + scheme.palette[front], (x * width, y * height), masks[char])
     out = io.BytesIO()
     image.save(out, "PNG")
     return out.getvalue()
@@ -296,13 +344,14 @@ def main():
 
     spread = sorted(grays[0])
     low, high = spread[len(spread) // 50] / 255, spread[-len(spread) // 50] / 255
-    converter = Converter(args.columns, args.lines, low, max(high, low + 0.01), args.gamma, dominant_hue(colors[0]))
+    scheme = SHADED if args.format == "dur" else PLAIN
+    converter = Converter(args.columns, args.lines, low, max(high, low + 0.01), args.gamma, dominant_hue(colors[0]), scheme)
     screens = [converter.screen(gray, color) for gray, color in frames]
     if still:
         screens[5], screens[11] = glitched(screens[5], 1), glitched(screens[11], 2)
 
     write = {"dur": dur, "steps": steps, "png": png}[args.format]
-    args.output.write_bytes(write(screens, args.columns, args.lines, args.frame_seconds, args.window_center))
+    args.output.write_bytes(write(screens, args.columns, args.lines, args.frame_seconds, args.window_center, scheme))
 
 
 if __name__ == "__main__":

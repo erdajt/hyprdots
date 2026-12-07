@@ -368,7 +368,7 @@ The background is made for a 240x67 console (1920x1080 with an 8x16 font).
 Regenerate it from another image or animation, or for another size:
 
 ```bash
-python3 art/console_art.py art/src/ly.gif ly/lain.dur --format dur --gamma 0.8 --columns 240 --lines 67
+python3 art/console_art.py art/src/ly.gif ly/lain.dur --format dur --gamma 1.3 --columns 240 --lines 67
 ```
 
 ### Boot Screens
