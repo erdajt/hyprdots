@@ -349,16 +349,40 @@ def png(screens, columns, lines, _frame_seconds, _window_center, scheme):
     return out.getvalue()
 
 
+def cells(screens, columns, lines, frame_seconds, _window_center, scheme):
+    """One RGBA pixel per cell, frames stacked: glyph code, front role, back role. Colors are applied when drawn."""
+    role = {color: index for index, color in reversed(list(enumerate(PLAIN.palette)))}
+    lights = [lightness(color) for color in PLAIN.palette]
+    roles = [role.get(color) if color in role else min(range(16), key=lambda slot: abs(lights[slot] - lightness(color)))
+             for color in scheme.palette]
+    image = Image.new("RGBA", (columns, lines * len(screens)))
+    image.putdata([(ord(char), roles[front], roles[back], 255)
+                   for screen in screens for row in screen for char, front, back in row])
+    out = io.BytesIO()
+    image.save(out, "PNG", optimize=True)
+    return out.getvalue()
+
+
+def glyph_atlas(path):
+    glyphs, width, height = console_font()
+    atlas = Image.new("L", (width * len(glyphs), height))
+    for index, (char, rows) in enumerate(sorted(glyphs.items())):
+        mask = Image.frombytes("L", (width, height), bytes(255 * lit for row in rows for lit in row))
+        atlas.paste(mask, (index * width, 0))
+    atlas.save(path, optimize=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--format", choices=("dur", "steps", "markup", "png"), required=True)
+    parser.add_argument("--format", choices=("dur", "steps", "markup", "png", "cells"), required=True)
     parser.add_argument("--columns", type=int, default=240)
     parser.add_argument("--lines", type=int, default=67)
     parser.add_argument("--gravity", default="center")
     parser.add_argument("--gamma", type=float, default=1.0, help="below 1 lifts the dark areas")
     parser.add_argument("--frame-seconds", type=float, default=0.1)
+    parser.add_argument("--shaded", action="store_true", help="put tones behind the glyphs too, as the ly picture does")
     parser.add_argument("--window-center", type=float, default=0.5, help="height of the prompt window, 0 top to 1 bottom")
     args = parser.parse_args()
 
@@ -373,14 +397,19 @@ def main():
 
     spread = sorted(grays[0])
     low, high = spread[len(spread) // 50] / 255, spread[-len(spread) // 50] / 255
-    scheme = SHADED if args.format == "dur" else PLAIN
+    scheme = SHADED if args.format == "dur" or args.shaded else PLAIN
     converter = Converter(args.columns, args.lines, low, max(high, low + 0.01), args.gamma, dominant_hue(colors[0]), scheme)
     screens = [converter.screen(gray, color) for gray, color in frames]
     if still:
         screens[5], screens[11] = glitched(screens[5], 1), glitched(screens[11], 2)
 
-    write = {"dur": dur, "steps": steps, "markup": markup, "png": png}[args.format]
+    write = {"dur": dur, "steps": steps, "markup": markup, "png": png, "cells": cells}[args.format]
     args.output.write_bytes(write(screens, args.columns, args.lines, args.frame_seconds, args.window_center, scheme))
+    if args.format == "cells":
+        glyph_atlas(args.output.with_name("glyphs.png"))
+        args.output.with_suffix(".json").write_text(json.dumps({
+            "cells": args.output.name, "glyphs": "glyphs.png", "columns": args.columns, "lines": args.lines,
+            "frames": len(screens), "frameSeconds": args.frame_seconds}, indent=4) + "\n")
 
 
 if __name__ == "__main__":
