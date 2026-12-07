@@ -397,8 +397,10 @@ a GRUB update brings the stock firmware entry back.
 passphrase itself and unlocks the volume; **Esc**, or anything it cannot
 handle, falls back to the plain `encrypt` prompt.
 
-`dual-boot.sh` registers a firmware entry named GRUB and puts it first. If the
-firmware still starts Windows, pick GRUB as the first boot option in its setup.
+`dual-boot.sh` registers a firmware entry named GRUB and puts it first. Some
+boards rebuild that order from their own setup at every start: the MSI one this
+was written on put Windows back twice. There the order has to be set in the
+firmware setup itself, under Boot, in the hard disk priorities: GRUB first.
 
 The LUKS screen exists for 240x67 and 100x37 consoles and the hook picks by
 framebuffer size. Regenerate the screens and the GRUB background with:
