@@ -155,6 +155,7 @@ apply_theme() {
     cp "${WOFI_THEME[$theme]}" "$WOFI_ACTIVE"
     cp "${HYPR_THEME[$theme]}" "$HYPR_ACTIVE"
     cp "${DUNST_THEME[$theme]}" "$DUNST_ACTIVE"
+    "$(dirname -- "${BASH_SOURCE[0]}")/palette.py" "$theme" || printf 'Could not recolor the lock screen for %s\n' "$theme" >&2
 
     echo "$theme" > "$STATE_FILE"
     mkdir -p "$(dirname "$NVIM_THEME_FILE")"

@@ -21,5 +21,5 @@ for row in 0 1 2 3 4; do
     clock+="${pixels//0/  }"$'\n'
 done
 
-printf '<span %s><span color="#ebbcba">%s</span>\n<span color="#908caa">%*s</span></span>' \
-    "$1" "$clock" $(( (COLUMNS + ${#day}) / 2 )) "${day,,}"
+printf '<span %s><span color="#%s">%s</span>\n<span color="#%s">%*s</span></span>' \
+    "$1" "$2" "$clock" "$3" $(( (COLUMNS + ${#day}) / 2 )) "${day,,}"

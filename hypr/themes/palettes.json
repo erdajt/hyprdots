@@ -1,0 +1,20 @@
+{
+    "roles": ["base", "love", "pine", "gold", "foam", "iris", "rose", "text",
+              "muted", "surface", "overlay", "highlight_med", "highlight_high", "iris_bright", "subtle", "text_bright"],
+    "themes": {
+        "rose-pine": ["191724", "eb6f92", "31748f", "f6c177", "9ccfd8", "c4a7e7", "ebbcba", "e0def4",
+                      "6e6a86", "1f1d2e", "26233a", "403d52", "524f67", "c4a7e7", "908caa", "e0def4"],
+        "catppuccin-mocha": ["1e1e2e", "f38ba8", "74c7ec", "f9e2af", "94e2d5", "cba6f7", "89b4fa", "cdd6f4",
+                             "6c7086", "232334", "313244", "45475a", "585b70", "cba6f7", "9399b2", "cdd6f4"],
+        "dracula": ["282a36", "ff5555", "50fa7b", "f1fa8c", "8be9fd", "bd93f9", "ff79c6", "f8f8f2",
+                    "6272a4", "2d2f3d", "343746", "44475a", "545772", "bd93f9", "9da5c9", "f8f8f2"],
+        "everforest": ["2d353b", "e67e80", "7fbbb3", "dbbc7f", "83c092", "d699b6", "a7c080", "d3c6aa",
+                       "7a8478", "343f44", "3d484d", "475258", "56635f", "d699b6", "9da9a0", "d3c6aa"],
+        "nord": ["2e3440", "bf616a", "5e81ac", "ebcb8b", "8fbcbb", "b48ead", "88c0d0", "e5e9f0",
+                 "7b88a1", "3b4252", "434c5e", "4c566a", "616e88", "b48ead", "a5afc0", "eceff4"],
+        "tokyo-night": ["1a1b26", "f7768e", "9ece6a", "e0af68", "7dcfff", "bb9af7", "7aa2f7", "c0caf5",
+                        "565f89", "1f2335", "24283b", "292e42", "3b4261", "bb9af7", "737aa2", "c0caf5"],
+        "tokyo-dracula": ["1a1b26", "ff7a93", "9ece6a", "e0af68", "7dcfff", "c099ff", "7aa2f7", "c8d3f5",
+                          "565f89", "1f2335", "24283b", "292e42", "3b4261", "c099ff", "737aa2", "eaeaf5"]
+    }
+}
