@@ -1,0 +1,216 @@
+#!/usr/bin/env bash
+# Sets up these dotfiles on a minimal Arch install: packages, configs, services and boot themes.
+set -euo pipefail
+
+REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/hyprdots"
+BACKUP="$STATE/backup"
+
+COMPONENTS=(packages hypr waybar dunst terminals fonts wallpapers zsh nvim shell
+    clock github notifications vpn apps grub ly network luks dual-boot)
+OFF_BY_DEFAULT=(network luks dual-boot)
+WIDGETS=(clock github notifications vpn apps)
+
+declare -A DESCRIBE=(
+    [packages]="install every package the chosen components need, with one full system upgrade"
+    [hypr]="hyprland, hyprlock and the theme switcher"
+    [waybar]="the bar"
+    [dunst]="notifications"
+    [terminals]="ghostty and alacritty"
+    [fonts]="font rendering"
+    [wallpapers]="~/Wallpapers, keeping your own pictures"
+    [zsh]=".zshrc and zsh as your login shell"
+    [nvim]="clone github.com/erdajt/nvim into ~/.config/nvim"
+    [shell]="quickshell: animated wallpapers, launcher, wallpaper and theme pickers"
+    [clock]="dashboard widget: the clock"
+    [github]="dashboard widget: github activity through gh"
+    [notifications]="dashboard widget: the last notifications"
+    [vpn]="dashboard widget: mullvad with the globe"
+    [apps]="dashboard widget: most used apps"
+    [grub]="the lain grub theme"
+    [ly]="the lain login screen, enabled as the display manager"
+    [network]="r8125 driver selection for a realtek rtl8125d (only for that card)"
+    [luks]="the lain disk unlock screen (needs an encrypted root)"
+    [dual-boot]="a windows entry in grub (needs windows on the disk)"
+)
+
+declare -A PACKAGES=(
+    [hypr]="hyprland hyprlock swaybg swayidle wl-clipboard cliphist grim slurp jq libnotify playerctl brightnessctl
+        wireplumber pipewire-pulse xdg-desktop-portal-hyprland polkit-kde-agent imagemagick python python-pillow
+        thunar firefox gtk3 noto-fonts noto-fonts-emoji ttf-cascadia-code-nerd"
+    [waybar]="waybar"
+    [dunst]="dunst"
+    [terminals]="ghostty alacritty"
+    [zsh]="zsh"
+    [nvim]="neovim git"
+    [shell]="quickshell qt6-declarative qt6-imageformats"
+    [github]="github-cli"
+    [vpn]="mullvad-vpn"
+    [ly]="ly"
+)
+
+DRY_RUN=false
+declare -A CHOSEN=()
+
+usage() {
+    cat >&2 <<EOF
+Usage: install.sh [--only LIST | --without LIST] [--with LIST] [--dry-run] [--list]
+
+  --only LIST      install just these components, comma separated
+  --without LIST   install everything on by default except these
+  --with LIST      also install components that are off by default
+  --dry-run        print what would be done and change nothing
+  --list           show the components
+EOF
+    exit 1
+}
+
+list() {
+    for component in "${COMPONENTS[@]}"; do
+        printf '  %-14s %s%s\n' "$component" "${DESCRIBE[$component]}" \
+            "$(off_by_default "$component" && echo " (off by default)")"
+    done
+}
+
+off_by_default() {
+    [[ " ${OFF_BY_DEFAULT[*]} " == *" $1 "* ]]
+}
+
+choose() {
+    local list="$1" value="$2" component
+    IFS=, read -ra list <<< "$list"
+    for component in "${list[@]}"; do
+        [[ -n "${DESCRIBE[$component]:-}" ]] || { echo "Unknown component: $component (see --list)" >&2; exit 1; }
+        if $value; then CHOSEN[$component]=1; else unset "CHOSEN[$component]"; fi
+    done
+}
+
+chosen() {
+    [[ -n "${CHOSEN[$1]:-}" ]]
+}
+
+run() {
+    printf '+ %s\n' "$*"
+    $DRY_RUN || "$@"
+}
+
+backup_once() {
+    local target="$1"
+    [[ -e "$target" && ! -e "$BACKUP/${target#"$HOME"/}" ]] || return 0
+    run mkdir -p "$(dirname -- "$BACKUP/${target#"$HOME"/}")"
+    run cp -a "$target" "$BACKUP/${target#"$HOME"/}"
+}
+
+copy() {
+    local source="$1" target="$2"
+    shift 2
+    backup_once "$target"
+    run mkdir -p "$target"
+    run rsync -a "$@" "$source/" "$target/"
+}
+
+install_packages() {
+    local component wanted=(rsync)
+    for component in "${!PACKAGES[@]}"; do
+        chosen "$component" && read -ra more <<< "${PACKAGES[$component]}" && wanted+=("${more[@]}")
+    done
+    run sudo pacman -Syu --needed "${wanted[@]}"
+}
+
+install_shell() {
+    local excludes=(--exclude '*.qsb.tmp') widget
+    for widget in "${WIDGETS[@]}"; do
+        chosen "$widget" && continue
+        excludes+=(--exclude "widgets/*-$widget.qml")
+        [[ "$widget" == vpn ]] && excludes+=(--exclude widgets/vpn/)
+    done
+    # replaced as a whole, so widgets left out are removed; staged first because the shell reloads on change
+    run rsync -a --delete "${excludes[@]}" "$REPO/quickshell/" "$CONFIG/quickshell.new/"
+    backup_once "$CONFIG/quickshell"
+    run rm -rf "$CONFIG/quickshell.old"
+    [[ -e "$CONFIG/quickshell" ]] && run mv "$CONFIG/quickshell" "$CONFIG/quickshell.old"
+    run mv "$CONFIG/quickshell.new" "$CONFIG/quickshell"
+    run rm -rf "$CONFIG/quickshell.old"
+}
+
+install_nvim() {
+    if [[ -e "$CONFIG/nvim" ]]; then
+        echo "Keeping the neovim config already at $CONFIG/nvim"
+    else
+        run git clone https://github.com/erdajt/nvim "$CONFIG/nvim"
+    fi
+}
+
+install_zsh() {
+    backup_once "$HOME/.zshrc"
+    run cp "$REPO/.zshrc" "$HOME/.zshrc"
+    [[ "$(getent passwd "$USER" | cut -d: -f7)" == */zsh ]] || run chsh -s /usr/bin/zsh
+}
+
+install_boot() {
+    if chosen grub; then
+        if [[ -f /etc/default/grub ]]; then run "$REPO/boot/grub-theme.sh"; else echo "Skipping grub: /etc/default/grub is missing" >&2; fi
+    fi
+    if chosen ly; then
+        run "$REPO/boot/ly-theme.sh"
+        systemctl is-enabled --quiet ly@tty2.service 2>/dev/null || run sudo systemctl enable ly@tty2.service
+    fi
+    if chosen network; then
+        run sudo install -Dm644 "$REPO/network/modprobe.d/rtl8125.conf" /etc/modprobe.d/rtl8125.conf
+        run sudo install -Dm644 "$REPO/network/modules-load.d/rtl8125.conf" /etc/modules-load.d/rtl8125.conf
+        run sudo mkinitcpio -P
+    fi
+    chosen luks && run "$REPO/boot/luks-theme.sh"
+    chosen dual-boot && run "$REPO/boot/dual-boot.sh"
+    return 0
+}
+
+main() {
+    local only="" without="" with=""
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --only) only="${2:?}"; shift ;;
+            --without) without="${2:?}"; shift ;;
+            --with) with="${2:?}"; shift ;;
+            --dry-run) DRY_RUN=true ;;
+            --list) list; exit 0 ;;
+            *) usage ;;
+        esac
+        shift
+    done
+    [[ -n "$only" && -n "$without" ]] && usage
+    [[ $EUID -ne 0 ]] || { echo "Run this as your user; it asks for sudo when it needs it" >&2; exit 1; }
+
+    if [[ -n "$only" ]]; then
+        choose "$only" true
+    else
+        for component in "${COMPONENTS[@]}"; do off_by_default "$component" || CHOSEN[$component]=1; done
+        [[ -z "$without" ]] || choose "$without" false
+    fi
+    [[ -z "$with" ]] || choose "$with" true
+    echo "Installing: $(for component in "${COMPONENTS[@]}"; do chosen "$component" && printf '%s ' "$component"; done)"
+
+    chosen packages && install_packages
+    chosen hypr && copy "$REPO/hypr" "$CONFIG/hypr" --exclude .theme-state --exclude .wallpaper-state \
+        --exclude hyprlock/active.conf
+    chosen hypr && [[ ! -e "$CONFIG/hypr/hyprlock/active.conf" ]] && run cp "$REPO/hypr/hyprlock/active.conf" "$CONFIG/hypr/hyprlock/"
+    chosen hypr && copy "$REPO/systemd/user" "$CONFIG/systemd/user"
+    chosen waybar && copy "$REPO/waybar" "$CONFIG/waybar"
+    chosen dunst && copy "$REPO/dunst" "$CONFIG/dunst"
+    chosen terminals && copy "$REPO/ghostty" "$CONFIG/ghostty" && copy "$REPO/alacritty" "$CONFIG/alacritty"
+    chosen fonts && copy "$REPO/fontconfig" "$CONFIG/fontconfig"
+    chosen wallpapers && run mkdir -p "$HOME/Wallpapers" && run rsync -a "$REPO/Wallpapers/" "$HOME/Wallpapers/"
+    chosen zsh && install_zsh
+    chosen nvim && install_nvim
+    chosen shell && install_shell
+    chosen vpn && run sudo systemctl enable --now mullvad-daemon.service
+    install_boot
+    if chosen hypr; then
+        [[ -s "$CONFIG/hypr/.theme-state" ]] || $DRY_RUN || echo rose-pine > "$CONFIG/hypr/.theme-state"
+        run "$CONFIG/hypr/scripts/palette.py" "$(cat "$CONFIG/hypr/.theme-state" 2>/dev/null || echo rose-pine)"
+    fi
+    echo "Done. Log in to Hyprland; anything you had before is in $BACKUP."
+}
+
+main "$@"
