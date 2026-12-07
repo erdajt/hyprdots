@@ -7,25 +7,25 @@ import qs
 Card {
     id: card
 
-    readonly property string keepOnFile: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/hyprdots-keep-on"
+    readonly property string run: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+    readonly property string switches: Quickshell.env("HOME") + "/.config/hypr/scripts/switches.sh"
     property bool silent: false
     property bool keepOn: false
 
-    function setSilent(on) {
-        silent = on;
-        // turning focus off dismisses what arrived meanwhile straight into the history instead of popping it up
-        Quickshell.execDetached(["sh", "-c", on ? "dunstctl set-paused true" : "dunstctl set-paused false && dunstctl close-all"]);
+    function check() {
+        paused.running = true;
+        flag.running = true;
     }
 
-    function setKeepOn(on) {
-        keepOn = on;
-        Quickshell.execDetached(on ? ["touch", keepOnFile] : ["rm", "-f", keepOnFile]);
+    function flip(name, on) {
+        Quickshell.execDetached([switches, name, on ? "on" : "off"]);
     }
 
     title: "signal"
     tag: "[ layer 11 ]"
 
     Process {
+        id: paused
         running: true
         command: ["dunstctl", "is-paused"]
         stdout: StdioCollector {
@@ -34,9 +34,23 @@ Card {
     }
 
     Process {
+        id: flag
         running: true
-        command: ["test", "-e", card.keepOnFile]
+        command: ["test", "-e", card.run + "/hyprdots-keep-on"]
         onExited: code => card.keepOn = code === 0
+    }
+
+    // switches.sh touches this whenever the bar or this card sets a switch, so the card follows without polling
+    Process {
+        running: true
+        command: ["touch", card.run + "/hyprdots-switches"]
+        onExited: changed.path = card.run + "/hyprdots-switches"
+    }
+
+    FileView {
+        id: changed
+        watchChanges: true
+        onFileChanged: card.check()
     }
 
     Column {
@@ -45,8 +59,8 @@ Card {
 
         Repeater {
             model: [
-                { name: "focus", detail: "no one can reach you. messages wait in the history", on: card.silent, flip: () => card.setSilent(!card.silent) },
-                { name: "keep on", detail: "never lock when idle. otherwise after 30 minutes", on: card.keepOn, flip: () => card.setKeepOn(!card.keepOn) }
+                { name: "focus", detail: "no one can reach you. messages wait in the history", on: card.silent, flip: () => card.flip("focus", !card.silent) },
+                { name: "keep on", detail: "never lock when idle. otherwise after 30 minutes", on: card.keepOn, flip: () => card.flip("keep-on", !card.keepOn) }
             ]
 
             Rectangle {

@@ -29,19 +29,17 @@
     },
 
     "custom/focus": {
-        "exec": "~/.config/hypr/scripts/waybar-status.sh focus",
+        "exec": "~/.config/hypr/scripts/switches.sh focus",
         "return-type": "json",
-        "interval": 5,
         "signal": 8,
-        "on-click": "~/.config/hypr/scripts/waybar-status.sh toggle-focus"
+        "on-click": "~/.config/hypr/scripts/switches.sh focus toggle"
     },
 
     "custom/keep-on": {
-        "exec": "~/.config/hypr/scripts/waybar-status.sh keep-on",
+        "exec": "~/.config/hypr/scripts/switches.sh keep-on",
         "return-type": "json",
-        "interval": 5,
         "signal": 8,
-        "on-click": "~/.config/hypr/scripts/waybar-status.sh toggle-keep-on"
+        "on-click": "~/.config/hypr/scripts/switches.sh keep-on toggle"
     },
 
     "custom/vpn": {

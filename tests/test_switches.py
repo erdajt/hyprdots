@@ -1,4 +1,4 @@
-"""The waybar switches show and flip the same focus and keep on state as the dashboard, and the vpn module reads mullvad."""
+"""The switches show and set focus and keep on for waybar and the dashboard and tell both, and the vpn module reads mullvad."""
 import importlib.util
 import json
 import os
@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "hypr/scripts/waybar-status.sh"
+SCRIPT = ROOT / "hypr/scripts/switches.sh"
 spec = importlib.util.spec_from_file_location("waybar_vpn", ROOT / "hypr/scripts/waybar-vpn.py")
 waybar_vpn = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(waybar_vpn)
@@ -32,35 +32,54 @@ case "$1" in
     set-paused) [ "$2" = true ] && touch "{self.paused}" || rm -f "{self.paused}" ;;
 esac
 ''')
-        (bin_dir / "pkill").write_text("#!/bin/sh\n")
+        self.signals = self.root / "signals"
+        (bin_dir / "pkill").write_text(f'#!/bin/sh\necho "$*" >> "{self.signals}"\n')
         for name in ("dunstctl", "pkill"):
             (bin_dir / name).chmod(0o755)
         self.env = {**os.environ, "PATH": f"{bin_dir}:/usr/bin:/bin", "XDG_RUNTIME_DIR": str(self.root)}
 
-    def run_script(self, command):
-        result = subprocess.run([SCRIPT, command], env=self.env, capture_output=True, text=True, check=True)
+    def run_script(self, *command):
+        result = subprocess.run([SCRIPT, *command], env=self.env, capture_output=True, text=True, check=True)
         return json.loads(result.stdout)["class"] if result.stdout else None
 
     def test_focus_flips(self):
         self.assertEqual(self.run_script("focus"), "off")
-        self.run_script("toggle-focus")
+        self.run_script("focus", "toggle")
         self.assertEqual(self.run_script("focus"), "on")
 
     def test_ending_focus_clears_what_waited(self):
         self.paused.touch()
-        self.run_script("toggle-focus")
+        self.run_script("focus", "toggle")
         self.assertEqual(self.run_script("focus"), "off")
         self.assertIn("close-all", self.log.read_text())
 
     def test_keep_on_flips_the_flag_the_idle_lock_reads(self):
         self.assertEqual(self.run_script("keep-on"), "off")
-        self.run_script("toggle-keep-on")
+        self.run_script("keep-on", "toggle")
         self.assertTrue((self.root / "hyprdots-keep-on").exists())
         self.assertEqual(self.run_script("keep-on"), "on")
 
+    def test_setting_is_idempotent(self):
+        self.run_script("focus", "on")
+        self.run_script("focus", "on")
+        self.assertEqual(self.run_script("focus"), "on")
+        self.run_script("keep-on", "off")
+        self.assertEqual(self.run_script("keep-on"), "off")
+
+    def test_setting_tells_waybar_and_the_dashboard(self):
+        self.run_script("keep-on", "on")
+        self.assertIn("-RTMIN+8 -x waybar", self.signals.read_text())
+        self.assertTrue((self.root / "hyprdots-switches").exists())
+
+    def test_showing_changes_nothing(self):
+        self.run_script("focus")
+        self.assertFalse(self.signals.exists())
+        self.assertFalse((self.root / "hyprdots-switches").exists())
+
     def test_rejects_unknown_commands(self):
-        result = subprocess.run([SCRIPT, "nope"], env=self.env, capture_output=True)
-        self.assertEqual(result.returncode, 2)
+        for command in (["nope"], ["focus", "maybe"], ["focus", "on", "now"]):
+            result = subprocess.run([SCRIPT, *command], env=self.env, capture_output=True)
+            self.assertEqual(result.returncode, 2, command)
 
 
 class VpnTests(unittest.TestCase):
