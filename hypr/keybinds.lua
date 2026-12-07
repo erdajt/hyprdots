@@ -3,7 +3,7 @@ local mod = "SUPER"
 
 hl.bind(mod .. " + Q", hl.dsp.exec_cmd(apps.terminal))
 hl.bind(mod .. " + E", hl.dsp.exec_cmd(apps.file_manager))
-hl.bind(mod .. " + SPACE", hl.dsp.exec_cmd(apps.menu))
+hl.bind(mod .. " + SPACE", hl.dsp.global("quickshell:launcher"))
 hl.bind(mod .. " + SHIFT + A", hl.dsp.exec_cmd(apps.terminal .. " opacity -"))
 hl.bind(mod .. " + SHIFT + D", hl.dsp.exec_cmd(apps.terminal .. " opacity +"))
 hl.bind("ALT + Q", hl.dsp.window.close())
