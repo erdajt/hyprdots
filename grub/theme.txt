@@ -1,0 +1,59 @@
+title-text: ""
+desktop-image: "background.png"
+desktop-image-scale-method: "crop"
+desktop-color: "#191724"
+terminal-font: "Lain Regular 14"
+terminal-box: "menu_*.png"
+message-font: "Lain Regular 14"
+message-color: "#e0def4"
+message-bg-color: "#191724"
+
++ label {
+    left = 50%-256
+    width = 250
+    top = 50%-25
+    align = "left"
+    font = "Lain Regular 14"
+    color = "#908caa"
+    text = "present day, present time"
+}
+
++ label {
+    id = "__timeout__"
+    left = 50%+6
+    width = 250
+    top = 50%-25
+    align = "right"
+    font = "Lain Regular 14"
+    color = "#ebbcba"
+    text = "open the nExt in %d"
+}
+
++ label {
+    left = 50%-256
+    width = 512
+    top = 50%+229
+    align = "center"
+    font = "Lain Regular 14"
+    color = "#6e6a86"
+    text = "enter boot    e edit    c command line"
+}
+
++ boot_menu {
+    left = 50%-270
+    width = 540
+    top = 50%-34
+    height = 288
+    menu_pixmap_style = "menu_*.png"
+    item_font = "Lain Regular 18"
+    item_color = "#908caa"
+    selected_item_color = "#e0def4"
+    selected_item_pixmap_style = "select_*.png"
+    item_height = 34
+    item_padding = 12
+    item_spacing = 4
+    icon_width = 0
+    icon_height = 0
+    item_icon_space = 8
+    scrollbar = false
+}
