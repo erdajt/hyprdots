@@ -1,11 +1,51 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
+import Quickshell.Wayland
 
 ShellRoot {
     readonly property var usage: Usage
 
     Wallpaper {}
+
+    FileView {
+        id: barState
+        path: Quickshell.env("HOME") + "/.config/hypr/.bar-state"
+        watchChanges: true
+        onFileChanged: reload()
+    }
+
+    readonly property bool waybar: barState.text().trim() !== "off"
+
+    // a backdrop maps above an animated wallpaper only when it maps later, so it remaps after every wallpaper change
+    property int backdropGeneration: 0
+
+    Connections {
+        target: Theme
+        function onWallpaperChanged() {
+            remap.restart();
+        }
+    }
+
+    Timer {
+        id: remap
+        interval: 1000
+        onTriggered: backdropGeneration++
+    }
+
+    IdleMonitor {
+        id: idle
+        timeout: 300
+    }
+
+    Variants {
+        model: waybar ? Quickshell.screens.map(screen => ({ screen, generation: backdropGeneration })) : []
+
+        BarBackdrop {
+            running: !idle.isIdle
+        }
+    }
 
     Variants {
         model: [

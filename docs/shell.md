@@ -1,6 +1,6 @@
 # shell
 
-everything you click or type into, besides the bar and the terminal, is one [quickshell](https://quickshell.org) process: the launcher, the wallpaper and theme pickers, the dashboard and the animated wallpapers. it lives in `quickshell/` and starts with hyprland from `hypr/apps.lua`.
+everything you click or type into, besides the bar and the terminal, is one [quickshell](https://quickshell.org) process: the launcher, the wallpaper and theme pickers, the dashboard and the animated wallpapers. it also plays the lain face under waybar. it lives in `quickshell/` and starts with hyprland from `hypr/apps.lua`.
 
 it sits at 0% cpu while nothing animates, about 1% of a core while an ascii wallpaper animates, and about 65 MB of memory with a still wallpaper.
 
@@ -115,6 +115,7 @@ quickshell/
 ├── Search.js             search ranking
 ├── Launcher.qml, WallpaperPicker.qml, ThemePicker.qml
 ├── Dashboard.qml, Card.qml
+├── BarBackdrop.qml       the lain face under waybar
 ├── Wallpaper.qml         animated wallpaper layer
 ├── AsciiCanvas.qml       draws an ascii animation through the shader
 ├── shaders/              ascii.vert, ascii.frag and their compiled .qsb

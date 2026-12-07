@@ -194,7 +194,7 @@ main() {
     echo "Installing: $(for component in "${COMPONENTS[@]}"; do chosen "$component" && printf '%s ' "$component"; done)"
 
     chosen packages && install_packages
-    chosen hypr && copy "$REPO/hypr" "$CONFIG/hypr" --exclude .theme-state --exclude .wallpaper-state \
+    chosen hypr && copy "$REPO/hypr" "$CONFIG/hypr" --exclude .theme-state --exclude .wallpaper-state --exclude .bar-state \
         --exclude hyprlock/active.conf
     chosen hypr && [[ ! -e "$CONFIG/hypr/hyprlock/active.conf" ]] && run cp "$REPO/hypr/hyprlock/active.conf" "$CONFIG/hypr/hyprlock/"
     chosen hypr && copy "$REPO/systemd/user" "$CONFIG/systemd/user"

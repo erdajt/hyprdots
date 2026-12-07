@@ -52,5 +52,5 @@ hl.bind(mod .. " + ALT + SHIFT + S", hl.dsp.exec_cmd(screenshot .. " save area "
 hl.bind(mod .. " + ALT + SHIFT + C", hl.dsp.exec_cmd(screenshot .. " save screen " .. screenshot_path))
 hl.bind(mod .. " + ALT + S", hl.dsp.exec_cmd(screenshot .. " copy area"))
 
-hl.bind(mod .. " + SHIFT + W", hl.dsp.exec_cmd("pgrep waybar && killall waybar || waybar"))
+hl.bind(mod .. " + SHIFT + W", hl.dsp.exec_cmd("~/.config/hypr/scripts/bar.sh toggle"))
 hl.bind(mod .. " + SHIFT + T", hl.dsp.global("quickshell:themes"))
