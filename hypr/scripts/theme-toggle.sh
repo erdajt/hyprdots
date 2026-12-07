@@ -8,7 +8,6 @@ WALLPAPER="$(dirname -- "${BASH_SOURCE[0]}")/wallpaper.sh"
 
 source "$(dirname -- "${BASH_SOURCE[0]}")/terminal.sh"
 WAYBAR_ACTIVE="$HOME/.config/waybar/themes/active.css"
-WOFI_ACTIVE="$HOME/.config/wofi/themes/active.css"
 HYPR_ACTIVE="$HOME/.config/hypr/themes/active.lua"
 DUNST_ACTIVE="$HOME/.config/dunst/dunstrc"
 
@@ -25,16 +24,6 @@ declare -A WAYBAR_THEME=(
     [nord]="$HOME/.config/waybar/themes/Nord.css"
     [catppuccin-mocha]="$HOME/.config/waybar/themes/Catppuccin-Mocha.css"
     [rose-pine]="$HOME/.config/waybar/themes/Rose-Pine.css"
-)
-
-declare -A WOFI_THEME=(
-    [everforest]="$HOME/.config/wofi/themes/everforest.css"
-    [tokyo-night]="$HOME/.config/wofi/themes/tokyo-night.css"
-    [tokyo-dracula]="$HOME/.config/wofi/themes/tokyo-night.css"
-    [dracula]="$HOME/.config/wofi/themes/dracula.css"
-    [nord]="$HOME/.config/wofi/themes/nord.css"
-    [catppuccin-mocha]="$HOME/.config/wofi/themes/catppuccin-mocha.css"
-    [rose-pine]="$HOME/.config/wofi/themes/rose-pine.css"
 )
 
 declare -A HYPR_THEME=(
@@ -86,9 +75,8 @@ choose_theme() {
     local current="$1" selection
     if ${NO_MENU:-false}; then
         selection="$current"
-    elif command -v wofi >/dev/null; then
-        selection="$(printf '%s\n' "${THEMES[@]}" | wofi --dmenu --prompt "Theme" --style "$WOFI_ACTIVE" || true)"
     else
+        hyprctl eval 'hl.dispatch(hl.dsp.global("quickshell:themes"))' > /dev/null
         selection=""
     fi
     selection="${selection//$'\n'/}"
@@ -111,14 +99,12 @@ apply_theme() {
     [[ -f "${TERMINAL_THEME[$theme]}" ]] || { printf 'Missing terminal theme: %s\n' "${TERMINAL_THEME[$theme]}" >&2; return 1; }
     [[ -f "${WAYBAR_THEME[$theme]}" ]] || return 1
     [[ -f "${HYPR_THEME[$theme]:-}" ]] || return 1
-    [[ -f "${WOFI_THEME[$theme]:-}" ]] || return 1
     [[ -f "${DUNST_THEME[$theme]:-}" ]] || return 1
 
-    mkdir -p "$(dirname "$TERMINAL_ACTIVE")" "$(dirname "$WAYBAR_ACTIVE")" "$(dirname "$WOFI_ACTIVE")" "$(dirname "$HYPR_ACTIVE")"
+    mkdir -p "$(dirname "$TERMINAL_ACTIVE")" "$(dirname "$WAYBAR_ACTIVE")" "$(dirname "$HYPR_ACTIVE")"
     cp "${TERMINAL_THEME[$theme]}" "$TERMINAL_ACTIVE"
     reload_terminal
     cp "${WAYBAR_THEME[$theme]}" "$WAYBAR_ACTIVE"
-    cp "${WOFI_THEME[$theme]}" "$WOFI_ACTIVE"
     cp "${HYPR_THEME[$theme]}" "$HYPR_ACTIVE"
     cp "${DUNST_THEME[$theme]}" "$DUNST_ACTIVE"
     "$(dirname -- "${BASH_SOURCE[0]}")/palette.py" "$theme" || printf 'Could not recolor the lock screen for %s\n' "$theme" >&2

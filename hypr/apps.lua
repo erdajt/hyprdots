@@ -10,5 +10,4 @@ end)
 return {
     terminal = "bash $HOME/.config/hypr/scripts/terminal.sh",
     file_manager = "thunar",
-    menu = "wofi --show drun --style $HOME/.config/wofi/themes/active.css",
 }

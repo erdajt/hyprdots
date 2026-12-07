@@ -14,5 +14,7 @@ hl.monitor({
     scale = 1,
 })
 
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
+
 hl.workspace_rule({ workspace = "1", monitor = primary, default = true })
 hl.config({ cursor = { default_monitor = primary } })

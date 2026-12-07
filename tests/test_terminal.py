@@ -19,7 +19,7 @@ class TerminalTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.home = Path(self.temp.name) / "home with spaces"
         self.config = self.home / ".config"
-        for directory in ("hypr", "ghostty", "alacritty", "waybar", "wofi", "dunst"):
+        for directory in ("hypr", "ghostty", "alacritty", "waybar", "dunst"):
             shutil.copytree(ROOT / directory, self.config / directory)
         self.bin = self.home / "bin"
         self.bin.mkdir()

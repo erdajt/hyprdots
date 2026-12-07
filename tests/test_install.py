@@ -35,7 +35,8 @@ class InstallTests(unittest.TestCase):
         self.assertNotIn("network", chosen)
         self.assertIn("vpn", chosen)
         self.assertIn("+ sudo pacman -Syu --needed", output)
-        self.assertIn("mullvad-vpn", output)
+        for package in ("mullvad-vpn", "hyprland", "ttf-cascadia-code-nerd", "quickshell"):
+            self.assertIn(f" {package}", output)
         self.assertEqual(sorted(path.name for path in self.home.iterdir() if path != self.log), ["bin"])
         calls = self.log.read_text().splitlines() if self.log.exists() else []
         self.assertTrue(all(call.startswith("systemctl is-enabled") for call in calls), calls)

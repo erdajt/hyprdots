@@ -37,7 +37,7 @@ declare -A DESCRIBE=(
 
 declare -A PACKAGES=(
     [hypr]="hyprland hyprlock swaybg swayidle wl-clipboard cliphist grim slurp jq libnotify playerctl brightnessctl
-        wireplumber pipewire-pulse xdg-desktop-portal-hyprland polkit-kde-agent imagemagick python python-pillow
+        wireplumber pipewire-pulse xdg-desktop-portal-hyprland imagemagick python python-pillow
         thunar firefox gtk3 noto-fonts noto-fonts-emoji ttf-cascadia-code-nerd"
     [waybar]="waybar"
     [dunst]="dunst"
@@ -113,7 +113,8 @@ copy() {
 install_packages() {
     local component wanted=(rsync)
     for component in "${!PACKAGES[@]}"; do
-        chosen "$component" && read -ra more <<< "${PACKAGES[$component]}" && wanted+=("${more[@]}")
+        # package names have no glob characters, so word splitting is safe here
+        chosen "$component" && wanted+=(${PACKAGES[$component]})
     done
     run sudo pacman -Syu --needed "${wanted[@]}"
 }
@@ -211,6 +212,9 @@ main() {
         run "$CONFIG/hypr/scripts/palette.py" "$(cat "$CONFIG/hypr/.theme-state" 2>/dev/null || echo rose-pine)"
     fi
     echo "Done. Log in to Hyprland; anything you had before is in $BACKUP."
+    chosen github && ! gh auth status > /dev/null 2>&1 && echo "The github widget needs: gh auth login"
+    chosen vpn && echo "The vpn widget needs a mullvad account: mullvad account login"
+    return 0
 }
 
 main "$@"
