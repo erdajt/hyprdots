@@ -65,6 +65,17 @@ class WallpaperTests(unittest.TestCase):
         self.assertNotEqual(first.getpixel((0, 0)), second.getpixel((0, 0)))
         self.assertEqual(self.run_script("get", "nord").stdout, f"{animation}\n")
 
+    def test_list_puts_the_theme_folder_first_and_skips_animation_data(self):
+        walls = self.home / "Wallpapers"
+        (walls / "nord").mkdir()
+        for name in ("nord/b.jpg", "a.png", "dynamic/glyphs.png", "dynamic/lain-face.ascii.png", "notes.txt"):
+            (walls / name).touch()
+        listed = self.run_script("list", "nord").stdout.split()
+        self.assertEqual(listed[0], str(walls / "nord/b.jpg"))
+        self.assertIn(str(walls / "dynamic/lain-face.ascii.json"), listed)
+        self.assertIn(str(walls / "a.png"), listed)
+        self.assertFalse(any(path.endswith((".ascii.png", "glyphs.png", ".txt")) for path in listed))
+
     def test_missing_wallpaper_changes_nothing(self):
         failed = self.run_script("set", "nord", str(self.home / "gone.png"), check=False)
         self.assertNotEqual(failed.returncode, 0)

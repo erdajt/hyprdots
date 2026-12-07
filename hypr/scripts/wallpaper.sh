@@ -6,15 +6,35 @@ set -euo pipefail
 WALL_STATE="$HOME/.config/hypr/.wallpaper-state"
 THEME_STATE="$HOME/.config/hypr/.theme-state"
 SCRIPTS="$(dirname -- "${BASH_SOURCE[0]}")"
+WALLPAPERS="$HOME/Wallpapers"
+
+declare -A THEME_FOLDER=(
+    [everforest]=everforest
+    [tokyo-night]=tokyonight
+    [tokyo-dracula]=tokyonight
+    [dracula]=dracula
+    [nord]=nord
+    [catppuccin-mocha]=catppuccin
+    [rose-pine]=rose-pine
+)
 
 usage() {
-    echo "Usage: wallpaper.sh get THEME | set THEME PATH" >&2
+    echo "Usage: wallpaper.sh get THEME | set THEME PATH | list THEME" >&2
     exit 1
 }
 
 get() {
     [[ -f "$WALL_STATE" ]] || return 0
     awk -F= -v t="$1" '$1==t{print substr($0, length(t) + 2)}' "$WALL_STATE"
+}
+
+list() {
+    local folder="${THEME_FOLDER[$1]:-}"
+    for dir in ${folder:+"$WALLPAPERS/$folder"} "$WALLPAPERS/dynamic" "$WALLPAPERS"; do
+        [[ -d "$dir" ]] || continue
+        find "$dir" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.gif' \
+            -o -iname '*.webp' -o -name '*.ascii.json' \) ! -name '*.ascii.png' ! -name glyphs.png | sort
+    done
 }
 
 remember() {
@@ -49,5 +69,6 @@ set_wallpaper() {
 case "${1:-}" in
     get) [[ $# -eq 2 ]] || usage; get "$2" ;;
     set) [[ $# -eq 3 ]] || usage; set_wallpaper "$2" "$3" ;;
+    list) [[ $# -eq 2 ]] || usage; list "$2" ;;
     *) usage ;;
 esac

@@ -66,16 +66,6 @@ declare -A FIREFOX_THEME=(
 )
 FIREFOX_FALLBACK="{0e5c8ff0-b54b-4bd1-b33e-d5e016e066f0}"
 
-declare -A WALL_DIRS=(
-    [everforest]="$HOME/Wallpapers/everforest"
-    [tokyo-night]="$HOME/Wallpapers/tokyonight"
-    [tokyo-dracula]="$HOME/Wallpapers/tokyonight"
-    [dracula]="$HOME/Wallpapers/dracula"
-    [nord]="$HOME/Wallpapers/nord"
-    [catppuccin-mocha]="$HOME/Wallpapers/catppuccin"
-    [rose-pine]="$HOME/Wallpapers/rose-pine"
-)
-
 declare -A WALL_DEFAULT=(
     [everforest]="$HOME/Wallpapers/arch-everforest.jpg"
 )
@@ -109,19 +99,9 @@ choose_theme() {
 }
 
 pick_wallpaper() {
-    local theme="$1"
-    local -a candidates files
-    candidates=("${WALL_DIRS[$theme]:-}" "$HOME/Wallpapers")
-
-    for dir in "${candidates[@]}"; do
-        [[ -n "$dir" && -d "$dir" ]] || continue
-        mapfile -d '' files < <(find "$dir" -type f \( -iname "*.jpg" -o -iname "*.png" -o -iname "*.jpeg" -o -iname "*.gif" \) -print0)
-        if [[ ${#files[@]} -gt 0 ]]; then
-            printf '%s\n' "${files[RANDOM % ${#files[@]}]}"
-            return 0
-        fi
-    done
-    return 1
+    local -a files
+    mapfile -t files < <("$WALLPAPER" list "$1")
+    [[ ${#files[@]} -gt 0 ]] && printf '%s\n' "${files[RANDOM % ${#files[@]}]}"
 }
 
 apply_theme() {
