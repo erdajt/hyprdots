@@ -351,8 +351,8 @@ pickers point `hypr/.wallpaper` at the wallpaper they set.
 
 ### Login Screen
 
-`ly/` is a Rose Pine login screen for ly 1.4 on the Linux console: a wall of
-text shaded into Lain, with vi keys. It starts in insert mode; **Esc** enters
+`ly/` is a Rose Pine login screen for ly 1.4 on the Linux console: Lain's room
+as animated ASCII behind the login box, with vi keys. It starts in insert mode; **Esc** enters
 normal mode (**h/j/k/l** to move and cycle), **i** returns to typing.
 **F3** suspends and **F8** reboots into Windows.
 
@@ -364,36 +364,54 @@ normal mode (**h/j/k/l** to move and cycle), **i** returns to typing.
 The installer needs sudo and restarts ly only on ttys without a session, so
 the tty you are logged in on changes after the next reboot.
 
-The wall is generated for a 240x67 console (1920x1080 with an 8x16 font).
-Regenerate it for another image or size:
+The background is made for a 240x67 console (1920x1080 with an 8x16 font).
+Regenerate it from another image or animation, or for another size:
 
 ```bash
-python3 ly/lain.py Wallpapers/lain.png ly/lain.dur --columns 240 --lines 67
+python3 art/console_art.py art/src/ly.gif ly/lain.dur --format dur --gamma 0.8 --columns 240 --lines 67
 ```
 
 ### Boot Screens
 
-The same wall carries through the boot: a GRUB theme, then a console screen
-behind the LUKS passphrase prompt.
+The look carries through the boot, each stage with its own picture: a GRUB
+theme, then a passphrase window over an animated face at the LUKS prompt.
 
 ```bash
-~/hyprdots/boot/grub-theme.sh        # GRUB theme, --undo restores /etc/default/grub
+~/hyprdots/boot/grub-theme.sh        # GRUB theme and menu entries, --undo restores the stock ones
 ~/hyprdots/boot/luks-theme.sh        # initramfs hook before encrypt, --undo removes it
 ~/hyprdots/boot/dual-boot.sh         # Windows entry in GRUB, GRUB first in the firmware
 ```
 
-All three need sudo. `grub-theme.sh` builds the theme from `grub/theme.txt`,
-the wallpaper and the CaskaydiaCove font, and keeps the old menu as
-`/boot/grub/grub.cfg.bak`. `luks-theme.sh` rebuilds every unified kernel image
-and first copies each to `<name>.efi.bak`; if the new one does not boot, press
-**c** in GRUB and run `chainloader /EFI/Linux/<name>.efi.bak` then `boot`.
+All three need sudo and keep the previous menu as `/boot/grub/grub.cfg.bak`.
+
+`grub-theme.sh` builds the theme from `grub/` and the CaskaydiaCove Nerd Font.
+GRUB only draws icons for entries that carry a class, which the stock `uki`
+and firmware entries do not, so it installs `14_lain_uki` and
+`30_lain_firmware` into `/etc/grub.d` and switches `15_uki` and
+`30_uefi-firmware` off. Run it again after adding or removing a kernel, or if
+a GRUB update brings the stock firmware entry back.
+
+`luks-theme.sh` rebuilds every unified kernel image and first copies each to
+`<name>.efi.bak`; if the new one does not boot, press **c** in GRUB and run
+`chainloader /EFI/Linux/<name>.efi.bak` then `boot`. The hook asks for the
+passphrase itself and unlocks the volume; **Esc**, or anything it cannot
+handle, falls back to the plain `encrypt` prompt.
+
+`dual-boot.sh` registers a firmware entry named GRUB and puts it first. If the
+firmware still starts Windows, pick GRUB as the first boot option in its setup.
 
 The LUKS screen exists for 240x67 and 100x37 consoles and the hook picks by
-framebuffer size. Regenerate one with:
+framebuffer size. Regenerate the screens and the GRUB background with:
 
 ```bash
-python3 ly/lain.py Wallpapers/lain.png luks/lain-240x67.ans --format ansi --columns 240 --lines 67
+python3 art/console_art.py art/src/luks.webp luks/lain-240x67.ans --format steps \
+    --gamma 1.2 --window-center 0.7 --frame-seconds 0.08 --columns 240 --lines 67
+python3 art/console_art.py art/src/grub.png /tmp/grub.png --format png \
+    --gravity north --gamma 0.8 --columns 320 --lines 90
+magick /tmp/grub.png -resize 1920x1080 -strip PNG24:grub/background.png
 ```
+
+`art/quote_wall.py` redraws an image as the quote wall of `Wallpapers/lain*.png`.
 
 ### Wallpaper Picker
 ```bash
@@ -458,9 +476,10 @@ hyprdots/
 │   ├── scripts/     Theme toggle, wallpaper picker
 │   ├── terminal.conf Terminal selection and optional path overrides
 │   └── themes/      Per-theme border colors
-├── grub/            GRUB theme layout
+├── art/             Generators and source pictures for the login and boot screens
+├── grub/            GRUB theme layout and menu entry generators
 ├── luks/            Initramfs hook and console screens for the LUKS prompt
-├── ly/              Login screen config, palette, and wall generator
+├── ly/              Login screen config, palette and animated background
 ├── waybar/          Status bar config
 │   └── themes/      Per-theme CSS
 ├── wofi/            Launcher config
