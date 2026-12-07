@@ -30,7 +30,7 @@ sudo chmod 755 "$WINDOWS_ENTRY"
 sudo cp -a "$GRUB_CFG" "$GRUB_CFG.bak"
 sudo grub-mkconfig -o "$GRUB_CFG"
 
-# an order led by the firmware's own "UEFI OS" entry did not survive a reboot, so GRUB gets a named one
+# a named entry is what the firmware setup lists; some boards keep their own order anyway, see the README
 esp="$(findmnt -no SOURCE /boot)"
 sudo test -f "/boot${GRUB_LOADER//\\//}" || { echo "No GRUB at $GRUB_LOADER on $esp" >&2; exit 1; }
 [[ -n "$(grub_entry)" ]] || sudo efibootmgr -q --create --disk "/dev/$(lsblk -no PKNAME "$esp")" \
