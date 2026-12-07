@@ -2,9 +2,10 @@
 
 build() {
     add_full_dir /usr/local/share/lain-tty
+    add_binary stty
     add_runscript
 }
 
 help() {
-    echo "Paints the Lain palette and text wall on the console before the encrypt prompt."
+    echo "Asks for the LUKS passphrase in a window over an animated Lain screen, ahead of the encrypt hook."
 }
