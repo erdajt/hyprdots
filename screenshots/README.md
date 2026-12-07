@@ -1,20 +1,7 @@
-# Screenshots
+# screenshots
 
-Add your theme screenshots here. Each theme should have:
-- `theme.png` - Main preview
-- `theme2.png` - Additional details
+- `shell/`: the dashboard, the pickers, every theme and the animated room, taken from the running shell with made up notifications and vpn state
+- `lain/`: grub, the luks prompt, ly and hyprlock, taken from the real programs
+- `<theme>/`: terminals and the bar in each theme, `theme.png` and `theme2.png`
 
-Structure:
-```
-screenshots/
-├── rose-pine/
-│   ├── theme.png
-│   └── theme2.png
-├── nord/
-│   ├── theme.png
-│   └── theme2.png
-└── ...
-```
-
-`lain/` holds the boot, login and lock screens: `grub.png`, `luks.png`, `ly.png` and `hyprlock.png`.
-
+screenshots must not show private messages, addresses or machine names.
