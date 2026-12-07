@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn an image into the text-wall background that ly plays as a dur animation."""
+"""Turn an image into the text wall shown behind the ly login and the LUKS prompt."""
 import argparse
 import gzip
 import json
@@ -15,11 +15,24 @@ TEXT = (
     "letsalllovelain."
 )
 DUR_SHADES_DARK_TO_LIGHT = (13, 11, 15, 10, 9, 12, 4)
+ANSI_SLOT_OF_DUR_COLOR = (0, 0, 4, 2, 6, 1, 5, 3, 7, 8, 12, 10, 14, 9, 13, 11, 15)
 SHADE_QUANTILES = (0.27, 0.51, 0.70, 0.84, 0.90, 0.945)
 TOP_MARGIN = 2
 BOTTOM_MARGIN = 1
 FRAMERATE = 12.0
 SWEEP_LINES_PER_FRAME = 2
+PROMPT_LINES = 5
+LOVE, GOLD, FOAM, IRIS, ROSE, PLAIN, MUTED, SUBTLE = "22;31", "22;33", "22;34", "22;35", "22;36", "22;37", "1;30", "1;36"
+HUD_LEFT_AND_RIGHT = (
+    ([(IRIS, "rule")], []),
+    ([(ROSE, "  █   ▄▀█ █ █▄ █   "), (PLAIN, "copland os enterprise"), (MUTED, " // "), (FOAM, "navi")],
+     [(LOVE, "[ sealed ]  ")]),
+    ([(ROSE, "  █▄▄ █▀█ █ █ ▀█   "), (GOLD, "layer 00"), (MUTED, " :: "), (SUBTLE, "the wired asks who you are")],
+     [(MUTED, "present day, present time  ")]),
+    ([], []),
+    ([(IRIS, '  "no matter where you go, everyone is connected."')], []),
+    ([(MUTED, "rule")], []),
+)
 
 
 def cell_peaks(image, columns, lines):
@@ -94,15 +107,7 @@ def frame(number, delay, rows):
     }
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("image", type=Path)
-    parser.add_argument("output", type=Path)
-    parser.add_argument("--columns", type=int, default=240)
-    parser.add_argument("--lines", type=int, default=67)
-    args = parser.parse_args()
-
-    clean = wall(shade_levels(cell_peaks(args.image, args.columns, args.lines)), args.columns, args.lines)
+def dur(clean):
     frames = [frame(number, delay, rows) for number, (delay, rows) in enumerate(animation(clean), 1)]
     movie = {"DurMovie": {
         "formatVersion": 7,
@@ -112,12 +117,60 @@ def main():
         "name": "lain",
         "artist": "",
         "framerate": FRAMERATE,
-        "sizeX": args.columns,
-        "sizeY": args.lines,
+        "sizeX": len(clean[0]),
+        "sizeY": len(clean),
         "extra": None,
         "frames": frames,
     }}
-    args.output.write_bytes(gzip.compress(json.dumps(movie).encode(), mtime=0))
+    return gzip.compress(json.dumps(movie).encode(), mtime=0)
+
+
+def wall_row(y, row):
+    out = [f"\033[{y + 1};1H"]
+    shade = None
+    for char, level in row:
+        if char != " " and level != shade:
+            slot = ANSI_SLOT_OF_DUR_COLOR[DUR_SHADES_DARK_TO_LIGHT[level]]
+            out.append(f"\033[{1 if slot >= 8 else 22};{30 + slot % 8}m")
+            shade = level
+        out.append(char)
+    return "".join(out)
+
+
+def hud_row(y, columns, left, right):
+    def paint(segments):
+        return "".join(f"\033[{color}m{'─' * columns if text == 'rule' else text}" for color, text in segments)
+    right_column = columns + 1 - sum(len(text) for _, text in right)
+    return f"\033[{y + 1};1H{paint(left)}\033[{y + 1};{right_column}H{paint(right)}"
+
+
+def ansi(clean):
+    lines, columns = len(clean), len(clean[0])
+    hud_top = lines - PROMPT_LINES - len(HUD_LEFT_AND_RIGHT)
+    picture = clean[:hud_top]
+    frames = [picture, *(glitch(picture, seed) for seed in (1, 2, 3)), picture]
+    steps = ["\033[2J" + "".join(wall_row(y, row) for y, row in enumerate(picture))]
+    for before, after in zip(frames, frames[1:]):
+        steps.append("".join(wall_row(y, row) for y, row in enumerate(after) if row != before[y]))
+    for offset, (left, right) in enumerate(HUD_LEFT_AND_RIGHT):
+        if left:
+            steps.append(hud_row(hud_top + offset, columns, left, right))
+    prompt_top = lines - PROMPT_LINES + 1
+    steps.append(f"\033[{prompt_top};{lines}r\033[0m\033[{prompt_top};1H")
+    return "".join(step + "\n" for step in steps).encode()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("image", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--columns", type=int, default=240)
+    parser.add_argument("--lines", type=int, default=67)
+    parser.add_argument("--format", choices=("dur", "ansi"), default="dur")
+    args = parser.parse_args()
+
+    clean = wall(shade_levels(cell_peaks(args.image, args.columns, args.lines)), args.columns, args.lines)
+    args.output.write_bytes(ansi(clean) if args.format == "ansi" else dur(clean))
 
 
 if __name__ == "__main__":
