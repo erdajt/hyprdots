@@ -1,14 +1,15 @@
 import QtQuick
+import Quickshell.Io
 
 // An animated picture made by art/console_art.py --format cells, drawn in the given palette.
-// meta is the json written next to the cells; it only advances while running, at 8x16 pixels a cell.
+// source is the json written next to the cells; it only advances while running, at 8x16 pixels a cell.
 ShaderEffect {
     id: canvas
 
     required property url source
     required property var palette
     property bool running: true
-    required property var meta
+    property var meta: ({ columns: 0, lines: 0, frames: 0, frameSeconds: 1 })
     property real frame: 0
     readonly property vector2d grid: Qt.vector2d(meta.columns, meta.lines)
     readonly property url folder: String(source).replace(/[^/]*$/, "")
@@ -45,6 +46,19 @@ ShaderEffect {
     height: meta.lines * 16
     vertexShader: Qt.resolvedUrl("shaders/ascii.vert.qsb")
     fragmentShader: Qt.resolvedUrl("shaders/ascii.frag.qsb")
+
+    FileView {
+        path: String(canvas.source).replace(/^file:\/\//, "")
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                canvas.meta = JSON.parse(text());
+            } catch (error) {
+                console.warn("Could not read the ascii animation", path, error);
+            }
+        }
+    }
 
     Timer {
         interval: canvas.meta.frameSeconds * 1000

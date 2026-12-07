@@ -20,18 +20,9 @@ Picker {
         }))
         .sort((a, b) => b.boost - a.boost || a.name.localeCompare(b.name))
 
-    // through hyprland, so apps get the session's environment and not the shell's Qt scale
-    function launch(id) {
-        if (!/^[\w.-]+$/.test(id)) {
-            console.warn("Not launching an app with an unusual desktop id:", id);
-            return;
-        }
-        Quickshell.execDetached(["hyprctl", "eval", `hl.dispatch(hl.dsp.exec_cmd("gtk-launch ${id}"))`]);
-    }
-
     onChosen: picks => {
         for (const pick of picks)
-            launch(pick.key);
+            Session.spawn(["gtk-launch", pick.key]);
         dismissed();
     }
 }

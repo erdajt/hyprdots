@@ -42,7 +42,7 @@ hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 
-hl.bind(mod .. " + W", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/wallpicker.sh"))
+hl.bind(mod .. " + W", hl.dsp.global("quickshell:wallpapers"))
 hl.bind(mod .. " + D", hl.dsp.exec_cmd("dunstctl close-all"))
 
 local screenshot = "$HOME/.config/hypr/scripts/grimblast/grimblast"
@@ -52,4 +52,4 @@ hl.bind(mod .. " + ALT + SHIFT + C", hl.dsp.exec_cmd(screenshot .. " save screen
 hl.bind(mod .. " + ALT + S", hl.dsp.exec_cmd(screenshot .. " copy area"))
 
 hl.bind(mod .. " + SHIFT + W", hl.dsp.exec_cmd("pgrep waybar && killall waybar || waybar"))
-hl.bind(mod .. " + SHIFT + T", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/theme-toggle.sh"))
+hl.bind(mod .. " + SHIFT + T", hl.dsp.global("quickshell:themes"))

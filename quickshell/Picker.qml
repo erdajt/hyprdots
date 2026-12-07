@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Io
 import Quickshell.Wayland
 
 // A full-screen list over an animated ascii picture, driven like vim: it opens in insert mode to search,
@@ -84,17 +83,10 @@ PanelWindow {
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-    FileView {
-        id: backdropMeta
-        path: picker.backdrop
-    }
-
     Loader {
         anchors.centerIn: parent
-        active: backdropMeta.loaded
         sourceComponent: AsciiCanvas {
             source: "file://" + picker.backdrop
-            meta: JSON.parse(backdropMeta.text())
             palette: Theme.colors
         }
     }

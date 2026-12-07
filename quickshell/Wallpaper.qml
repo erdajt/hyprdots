@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 
 // Animates the wallpaper over the still that swaybg shows. Nothing is drawn for a still wallpaper.
@@ -14,13 +13,6 @@ Scope {
     IdleMonitor {
         id: idle
         timeout: 300
-    }
-
-    FileView {
-        id: metaFile
-        path: wallpaper.ascii ? wallpaper.path : ""
-        watchChanges: true
-        onFileChanged: reload()
     }
 
     Variants {
@@ -40,10 +32,9 @@ Scope {
 
             Loader {
                 anchors.centerIn: parent
-                active: wallpaper.ascii && metaFile.loaded
+                active: wallpaper.ascii
                 sourceComponent: AsciiCanvas {
                     source: "file://" + wallpaper.path
-                    meta: JSON.parse(metaFile.text())
                     palette: Theme.colors
                     running: !idle.isIdle
                 }
