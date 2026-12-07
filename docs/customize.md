@@ -1,0 +1,94 @@
+# customize
+
+## keys
+
+all in `hypr/keybinds.lua`. super is the main modifier.
+
+| key | does |
+| --- | --- |
+| super + q | terminal |
+| super + e | file manager |
+| super + space | launcher |
+| super + w | wallpaper picker |
+| super + shift + t | theme picker |
+| super + alt + d | dashboard |
+| super + d | dismiss notifications |
+| super + alt + l | lock |
+| alt + q | close window |
+| super + f / v / p / i | fullscreen, float, pseudo tile, split direction |
+| super + h/j/k/l | focus left, down, up, right |
+| super + shift + h/j/k/l | move window |
+| super + 1-0 | workspace, with shift to move the window there |
+| super + s | scratchpad, with shift to send the window there |
+| super + shift + a / d | terminal opacity down / up |
+| super + shift + w | toggle waybar |
+| super + alt + s | copy a screenshot of an area |
+| super + alt + shift + s / c | save a screenshot of an area / the screen |
+| super + m | leave hyprland |
+
+shell keys are global shortcuts:
+
+```lua
+hl.bind("SUPER + SPACE", hl.dsp.global("quickshell:launcher"))
+```
+
+## monitors
+
+`hypr/monitors.lua` names monitors by description, so ports can change without breaking it. workspace 1 opens on the primary and the cursor starts there. any monitor not named gets its preferred mode.
+
+```lua
+local primary = "desc:Dell Inc. AW2724HF"
+hl.monitor({ output = primary, mode = "1920x1080@360", position = "1920x0", scale = 1 })
+```
+
+`hyprctl monitors` prints each description.
+
+## a widget
+
+remove one: delete its file from `~/.config/quickshell/widgets/`, or install with `--without` it. the shell reloads by itself.
+
+add one: a file named `main-<n>-<name>.qml` for the wide column or `side-<n>-<name>.qml` for the narrow one.
+
+```qml
+import QtQuick
+import qs
+
+Card {
+    id: card
+    title: "uptime"
+    tag: "[ layer 10 ]"
+    span: 1                       // 2 for the wide column
+
+    Text {
+        text: "you have been here a while"
+        color: Theme.color("text")
+        font: card.mono
+    }
+}
+```
+
+`Theme.color(role)` gives any palette role, `Session.spawn([...])` starts a command through hyprland, `Usage.seconds` holds app usage. anything that polls should only run while the card exists, which is while the dashboard is open.
+
+## a theme
+
+1. add sixteen colors to `hypr/themes/palettes.json` in the order of `roles`
+2. `hypr/themes/<theme>.lua` for the borders
+3. `waybar/themes/`, `dunst/themes/<theme>.conf`, `ghostty/themes/<theme>.conf`, `alacritty/themes/<theme>.toml`
+4. add the name to `THEMES` and the theme maps in `hypr/scripts/theme-toggle.sh`
+5. optionally `~/Wallpapers/<folder>/`, mapped in `THEME_FOLDER` in `hypr/scripts/wallpaper.sh`
+
+the shell, the lock screen and the dynamic wallpapers pick the theme up from the palette alone.
+
+## a dynamic wallpaper
+
+drop a rose pine picture, or the three files of an ascii animation, into `~/Wallpapers/dynamic/`. see [art](art.md).
+
+## checking your changes
+
+```bash
+/usr/bin/python3 -m unittest discover -s tests
+bash -n install.sh hypr/scripts/*.sh boot/*.sh
+./install.sh --dry-run
+```
+
+the tests run in a throwaway home with desktop commands faked. they cover both terminals, all seven themes, paths with spaces, the lock screen colors, the ascii cell format, wallpaper state and the installer.
