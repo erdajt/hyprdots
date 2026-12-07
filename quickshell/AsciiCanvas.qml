@@ -13,22 +13,22 @@ ShaderEffect {
     property real frame: 0
     readonly property vector2d grid: Qt.vector2d(meta.columns, meta.lines)
     readonly property url folder: String(source).replace(/[^/]*$/, "")
-    property color c0: palette[0]
-    property color c1: palette[1]
-    property color c2: palette[2]
-    property color c3: palette[3]
-    property color c4: palette[4]
-    property color c5: palette[5]
-    property color c6: palette[6]
-    property color c7: palette[7]
-    property color c8: palette[8]
-    property color c9: palette[9]
-    property color c10: palette[10]
-    property color c11: palette[11]
-    property color c12: palette[12]
-    property color c13: palette[13]
-    property color c14: palette[14]
-    property color c15: palette[15]
+    property color c0: palette[0] || "transparent"
+    property color c1: palette[1] || "transparent"
+    property color c2: palette[2] || "transparent"
+    property color c3: palette[3] || "transparent"
+    property color c4: palette[4] || "transparent"
+    property color c5: palette[5] || "transparent"
+    property color c6: palette[6] || "transparent"
+    property color c7: palette[7] || "transparent"
+    property color c8: palette[8] || "transparent"
+    property color c9: palette[9] || "transparent"
+    property color c10: palette[10] || "transparent"
+    property color c11: palette[11] || "transparent"
+    property color c12: palette[12] || "transparent"
+    property color c13: palette[13] || "transparent"
+    property color c14: palette[14] || "transparent"
+    property color c15: palette[15] || "transparent"
     property Image cells: Image {
         source: canvas.meta.cells ? canvas.folder + canvas.meta.cells : ""
         smooth: false
