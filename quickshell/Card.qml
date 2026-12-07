@@ -12,7 +12,7 @@ Rectangle {
 
     width: span * 480 + (span - 1) * 20
     height: body.y + body.height + 18
-    color: Qt.alpha(Theme.color("base"), 0.9)
+    color: Qt.alpha(Theme.color("base"), 0.95)
     border.color: Theme.color("highlight_med")
     radius: 6
 
