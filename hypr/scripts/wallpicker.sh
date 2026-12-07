@@ -3,7 +3,6 @@ set -euo pipefail
 
 CACHE_DIR="$HOME/.cache/wallpaper-selector"
 STATE_FILE="$HOME/.config/hypr/.theme-state"
-WALL_STATE="$HOME/.config/hypr/.wallpaper-state"
 THEME="$(cat "$STATE_FILE" 2>/dev/null || echo everforest)"
 
 declare -A WALL_DIRS=(
@@ -43,19 +42,6 @@ check_deps() {
     fi
 }
 check_deps
-
-read_wall_state() {
-    [[ -f "$WALL_STATE" ]] || return 1
-    awk -F= -v t="$THEME" '$1==t{print $2}' "$WALL_STATE"
-}
-
-write_wall_state() {
-    local path="$1" tmp
-    tmp="$(mktemp)"
-    touch "$WALL_STATE"
-    awk -F= -v t="$THEME" -v p="$path" 'BEGIN{found=0} $1==t{print t"="p; found=1; next} {print $0} END{if(!found)print t"="p}' "$WALL_STATE" > "$tmp"
-    mv "$tmp" "$WALL_STATE"
-}
 
 collect_files() {
     FILES=()
@@ -111,10 +97,8 @@ apply_wallpaper() {
     fi
 
     if [ -f "$choice" ]; then
-        killall swaybg 2>/dev/null || true
-        swaybg -i "$choice" -m fill &
+        "$(dirname -- "${BASH_SOURCE[0]}")/wallpaper.sh" set "$THEME" "$choice"
         notify-send "Wallpaper Set" "$(basename "$choice")" -i "$choice" 2>/dev/null || true
-        write_wall_state "$choice"
     fi
 }
 

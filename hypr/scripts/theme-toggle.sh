@@ -4,7 +4,7 @@ set -euo pipefail
 THEMES=(everforest tokyo-night tokyo-dracula dracula nord catppuccin-mocha rose-pine)
 STATE_FILE="$HOME/.config/hypr/.theme-state"
 NVIM_THEME_FILE="$HOME/.config/nvim/.theme"
-WALL_STATE="$HOME/.config/hypr/.wallpaper-state"
+WALLPAPER="$(dirname -- "${BASH_SOURCE[0]}")/wallpaper.sh"
 
 source "$(dirname -- "${BASH_SOURCE[0]}")/terminal.sh"
 WAYBAR_ACTIVE="$HOME/.config/waybar/themes/active.css"
@@ -80,20 +80,6 @@ declare -A WALL_DEFAULT=(
     [everforest]="$HOME/Wallpapers/arch-everforest.jpg"
 )
 
-read_wall_state() {
-    local theme="$1"
-    [[ -f "$WALL_STATE" ]] || return 1
-    awk -F= -v t="$theme" '$1==t{print $2}' "$WALL_STATE"
-}
-
-write_wall_state() {
-    local theme="$1" path="$2" tmp
-    tmp="$(mktemp)"
-    touch "$WALL_STATE"
-    awk -F= -v t="$theme" -v p="$path" 'BEGIN{found=0} $1==t{print t"="p; found=1; next} {print $0} END{if(!found)print t"="p}' "$WALL_STATE" > "$tmp"
-    mv "$tmp" "$WALL_STATE"
-}
-
 theme_label() {
     case "$1" in
         everforest) echo "Everforest" ;;
@@ -164,7 +150,7 @@ apply_theme() {
     pkill -SIGUSR2 waybar 2>/dev/null || true
     hyprctl reload >/dev/null 2>&1 || true
 
-    wp="$(read_wall_state "$theme" || true)"
+    wp="$("$WALLPAPER" get "$theme")"
     if [[ -z "${wp:-}" || ! -f "$wp" ]]; then
         wp="${WALL_DEFAULT[$theme]:-}"
     fi
@@ -172,10 +158,8 @@ apply_theme() {
         wp="$(pick_wallpaper "$theme" || true)"
     fi
 
-    if command -v swaybg >/dev/null && [[ -n "${wp:-}" && -f "$wp" ]]; then
-        killall swaybg 2>/dev/null || true
-        swaybg -i "$wp" -m fill >/dev/null 2>&1 &
-        write_wall_state "$theme" "$wp"
+    if [[ -n "${wp:-}" && -f "$wp" ]]; then
+        "$WALLPAPER" set "$theme" "$wp" || printf 'Could not set the wallpaper %s\n' "$wp" >&2
     fi
 
     firefox_pref="${FIREFOX_THEME[$theme]:-$FIREFOX_FALLBACK}"
