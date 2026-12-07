@@ -44,35 +44,31 @@ Picker {
 
         readonly property string path: wallpapers.current ? wallpapers.current.key : ""
         readonly property bool ascii: path.endsWith(".ascii.json")
-        property string themed: ""
-        property bool stale: false
+        property var themed: ({ path: "", image: "" })
+        property string rendering: ""
 
-        onPathChanged: {
-            themed = "";
-            if (!wallpapers.current || !wallpapers.current.dynamic || path.endsWith(".ascii.json"))
+        function render() {
+            if (!wallpapers.current || !wallpapers.current.dynamic || path.endsWith(".ascii.json") || themed.path === path || drawer.running)
                 return;
-            if (render.running)
-                stale = true;
-            else
-                render.running = true;
+            rendering = path;
+            drawer.running = true;
         }
 
+        onPathChanged: render()
+
         Process {
-            id: render
-            command: [wallpapers.scripts + "dynamic-wallpaper.py", Theme.name, preview.path]
+            id: drawer
+            command: [wallpapers.scripts + "dynamic-wallpaper.py", Theme.name, preview.rendering]
             stdout: StdioCollector {
                 onStreamFinished: {
-                    if (!preview.stale && text.trim())
-                        preview.themed = "file://" + text.trim();
+                    if (text.trim())
+                        preview.themed = { path: preview.rendering, image: "file://" + text.trim() };
                 }
             }
             onExited: code => {
-                if (preview.stale) {
-                    preview.stale = false;
-                    running = true;
-                } else if (code !== 0) {
-                    console.warn("Could not draw", preview.path, "in", Theme.name);
-                }
+                if (code !== 0)
+                    console.warn("Could not draw", preview.rendering, "in", Theme.name);
+                preview.render();
             }
         }
 
@@ -87,7 +83,7 @@ Picker {
             AnimatedImage {
                 anchors { fill: parent; margins: 1 }
                 visible: !preview.ascii
-                source: !preview.path || preview.path.endsWith(".ascii.json") ? "" : preview.themed || "file://" + preview.path
+                source: !preview.path || preview.path.endsWith(".ascii.json") ? "" : (preview.themed.path === preview.path ? preview.themed.image : "file://" + preview.path)
                 fillMode: Image.PreserveAspectCrop
                 sourceSize.width: 960
                 asynchronous: true

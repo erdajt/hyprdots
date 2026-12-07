@@ -2,8 +2,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import "Search.js" as Search
 
-// A full-screen list over an animated ascii picture, driven like vim: it opens in insert mode to search,
+// A popup list over an animated ascii picture, driven like vim: it opens in insert mode to search,
 // Esc gives normal mode (j/k, gg/G, ctrl-d/u, / or i to search, v to mark), Enter or l picks, Esc again closes.
 PanelWindow {
     id: picker
@@ -11,45 +12,17 @@ PanelWindow {
     required property string title
     required property string tag
     required property var items
-    property string backdrop: Quickshell.env("HOME") + "/Wallpapers/dynamic/lain-room.ascii.json"
+    property string backdrop: Quickshell.env("HOME") + "/Wallpapers/dynamic/lain-face.ascii.json"
     property bool multiple: false
     property Component preview: null
     property string mode: "insert"
     property string query: ""
     property var marked: ({})
-    readonly property var shown: filter(items, query)
+    readonly property var shown: Search.filter(items, query)
     readonly property var current: shown[list.currentIndex] || null
 
     signal chosen(var picks)
     signal dismissed
-
-    function score(text, query) {
-        const haystack = text.toLowerCase();
-        const needle = query.toLowerCase();
-        const at = haystack.indexOf(needle);
-        if (at === 0)
-            return 100;
-        if (at > 0)
-            return /\W/.test(haystack[at - 1]) ? 80 : 60;
-        let from = -1, total = 0;
-        for (const char of needle) {
-            const found = haystack.indexOf(char, from + 1);
-            if (found < 0)
-                return 0;
-            total += found === from + 1 || found === 0 || /\W/.test(haystack[found - 1]) ? 3 : 1;
-            from = found;
-        }
-        return total * 20 / needle.length;
-    }
-
-    function filter(items, query) {
-        if (!query)
-            return items;
-        return items.map(item => ({ item, score: score(item.name, query) + ((item.detail || "").toLowerCase().includes(query.toLowerCase()) ? 20 : 0) }))
-            .filter(entry => entry.score >= 20)
-            .sort((a, b) => b.score + (b.item.boost || 0) - a.score - (a.item.boost || 0))
-            .map(entry => entry.item);
-    }
 
     function pick() {
         const picks = items.filter(item => marked[item.key]);
@@ -76,37 +49,42 @@ PanelWindow {
     }
 
     screen: Quickshell.screens.find(screen => screen.name === Hyprland.focusedMonitor?.name) || Quickshell.screens[0]
-    anchors { top: true; bottom: true; left: true; right: true }
-    color: Theme.color("base")
+    implicitWidth: box.width
+    implicitHeight: box.height
+    color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "hyprdots-picker"
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-    Loader {
-        anchors.centerIn: parent
-        sourceComponent: AsciiCanvas {
-            source: "file://" + picker.backdrop
-            palette: Theme.colors
-        }
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        color: Theme.color("base")
-        opacity: 0.55
-    }
-
     Rectangle {
         id: box
 
-        anchors.centerIn: parent
         width: picker.preview ? 1240 : 760
         height: 600
-        color: Qt.alpha(Theme.color("base"), 0.94)
+        color: Theme.color("base")
         border.color: Theme.color("iris")
         border.width: 1
         radius: 6
+
+        Item {
+            anchors { fill: parent; margins: 1 }
+            clip: true
+
+            Loader {
+                anchors.centerIn: parent
+                sourceComponent: AsciiCanvas {
+                    source: "file://" + picker.backdrop
+                    palette: Theme.colors
+                }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                color: Theme.color("base")
+                opacity: 0.8
+            }
+        }
 
         Text {
             id: heading
