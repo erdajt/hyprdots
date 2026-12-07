@@ -5,6 +5,7 @@ SOURCE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../ly" && pwd)"
 LY_CFG="/etc/ly/config.ini"
 LY_CFG_BAK="$LY_CFG.bak"
 THEME_DIR="/etc/ly/lain"
+LY_LANG="/etc/ly/lang/lain.ini"
 
 usage() {
     echo "Usage: $0 [--undo]" >&2
@@ -15,8 +16,9 @@ install_theme() {
     if [[ ! -f "$LY_CFG_BAK" ]]; then
         sudo mv "$LY_CFG.bak-fallout" "$LY_CFG_BAK" 2>/dev/null || sudo cp -a "$LY_CFG" "$LY_CFG_BAK"
     fi
-    sudo install -Dm755 "$SOURCE/palette.sh" "$THEME_DIR/palette.sh"
+    sudo install -Dm755 -t "$THEME_DIR" "$SOURCE/palette.sh" "$SOURCE/windows.sh"
     sudo install -Dm644 "$SOURCE/lain.dur" "$THEME_DIR/lain.dur"
+    sudo install -m644 "$SOURCE/lain.ini" "$LY_LANG"
     sudo install -m644 "$SOURCE/config.ini" "$LY_CFG"
 
     sudo rm -f /etc/systemd/system/ly.service.d/10-fallout.conf /usr/local/bin/fallout-tty-palette "$LY_CFG.bak-fallout"
@@ -27,7 +29,7 @@ install_theme() {
 remove_theme() {
     [[ -f "$LY_CFG_BAK" ]] || { echo "No backup at $LY_CFG_BAK" >&2; exit 1; }
     sudo mv -f "$LY_CFG_BAK" "$LY_CFG"
-    sudo rm -rf "$THEME_DIR"
+    sudo rm -rf "$THEME_DIR" "$LY_LANG"
 }
 
 # restarting ly on a tty with a session would end that session
