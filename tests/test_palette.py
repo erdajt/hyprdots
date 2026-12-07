@@ -35,7 +35,7 @@ class PaletteTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="hyprdots-test-") as temp:
             home = Path(temp)
             shutil.copytree(ROOT / "hypr", home / ".config/hypr")
-            env = dict(os.environ, HOME=str(home))
+            env = dict(os.environ, HOME=str(home), LY_COLORS=str(home / "no-ly"))
             script = home / ".config/hypr/scripts/palette.py"
             for theme in THEMES:
                 with self.subTest(theme=theme):
@@ -48,6 +48,50 @@ class PaletteTests(unittest.TestCase):
                     self.assertTrue(used <= set(colors), used - set(colors))
             failed = subprocess.run([sys.executable, script, "nope"], env=env, capture_output=True)
             self.assertNotEqual(failed.returncode, 0)
+
+
+class LyTests(unittest.TestCase):
+    def setUp(self):
+        self.data = json.loads((ROOT / "hypr/themes/palettes.json").read_text())
+        self.temp = tempfile.TemporaryDirectory(prefix="hyprdots-test-")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        shutil.copytree(ROOT / "hypr", self.root / ".config/hypr")
+        self.colors = self.root / "colors"
+        self.env = dict(os.environ, HOME=str(self.root), LY_COLORS=str(self.colors))
+
+    def switch(self, theme):
+        subprocess.run([sys.executable, self.root / ".config/hypr/scripts/palette.py", theme], env=self.env, check=True)
+
+    def paint(self, mode):
+        # palette.sh only paints a terminal, so script gives it one
+        out = subprocess.run(["script", "-qc", f"sh {ROOT / 'ly/palette.sh'} {mode}", "/dev/null"],
+                             env=self.env, capture_output=True, text=True, check=True).stdout
+        return re.findall(r"\x1b\]P([0-9a-f])([0-9a-fA-F]{6})", out)
+
+    def test_theme_switch_reaches_ly(self):
+        self.colors.touch()
+        self.switch("nord")
+        self.assertEqual(self.colors.read_text().split(), self.data["themes"]["nord"])
+        self.assertEqual([color for _, color in self.paint("")], self.data["themes"]["nord"])
+
+    def test_no_ly_no_file(self):
+        self.switch("nord")
+        self.assertFalse(self.colors.exists())
+
+    def test_text_and_clock_slot_is_the_rose_of_the_theme(self):
+        self.colors.touch()
+        self.switch("dracula")
+        slots = dict(self.paint("shades"))
+        colors = dict(zip(self.data["roles"], self.data["themes"]["dracula"]))
+        self.assertEqual(slots["b"], colors["rose"])
+        self.assertEqual(slots["0"], colors["base"])
+        self.assertEqual(len(slots), 16)
+
+    def test_bad_colors_fall_back_to_rose_pine(self):
+        self.colors.write_text("191724; reboot\n")
+        slots = [color for _, color in self.paint("")]
+        self.assertEqual(slots, self.data["themes"]["rose-pine"])
 
 
 if __name__ == "__main__":

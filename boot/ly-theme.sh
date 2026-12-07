@@ -20,6 +20,10 @@ install_theme() {
     sudo install -Dm644 "$SOURCE/lain.dur" "$THEME_DIR/lain.dur"
     sudo install -m644 "$SOURCE/lain.ini" "$LY_LANG"
     sudo install -m644 "$SOURCE/config.ini" "$LY_CFG"
+    # the desktop writes its theme here on every switch, so it belongs to you
+    [[ -O "$THEME_DIR/colors" ]] || sudo install -m644 -o "$(id -un)" -g "$(id -gn)" /dev/null "$THEME_DIR/colors"
+    local palette="$HOME/.config/hypr/scripts/palette.py"
+    [[ ! -x "$palette" ]] || "$palette" "$(cat "$HOME/.config/hypr/.theme-state" 2>/dev/null || echo rose-pine)"
 
     sudo rm -f /etc/systemd/system/ly.service.d/10-fallout.conf /usr/local/bin/fallout-tty-palette "$LY_CFG.bak-fallout"
     sudo rmdir /etc/systemd/system/ly.service.d 2>/dev/null || true

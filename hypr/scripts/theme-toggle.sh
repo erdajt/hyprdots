@@ -107,7 +107,7 @@ apply_theme() {
     cp "${WAYBAR_THEME[$theme]}" "$WAYBAR_ACTIVE"
     cp "${HYPR_THEME[$theme]}" "$HYPR_ACTIVE"
     cp "${DUNST_THEME[$theme]}" "$DUNST_ACTIVE"
-    "$(dirname -- "${BASH_SOURCE[0]}")/palette.py" "$theme" || printf 'Could not recolor the lock screen for %s\n' "$theme" >&2
+    "$(dirname -- "${BASH_SOURCE[0]}")/palette.py" "$theme" || printf 'Could not recolor the lock and login screens for %s\n' "$theme" >&2
 
     echo "$theme" > "$STATE_FILE"
     mkdir -p "$(dirname "$NVIM_THEME_FILE")"

@@ -1,7 +1,8 @@
 #!/usr/bin/python3
-"""Recolor the lock screen for a theme from hypr/themes/palettes.json."""
+"""Recolor the lock screen and the ly login screen for a theme from hypr/themes/palettes.json."""
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 
@@ -11,6 +12,8 @@ PALETTES = CONFIG / "themes/palettes.json"
 FRAMES = CONFIG / "hyprlock/lain.pango"
 LOCK_CONFIG = CONFIG / "hyprlock/active.conf"
 CACHE = Path.home() / ".cache/hyprdots"
+# boot/ly-theme.sh makes this file yours, so a theme switch reaches the login screen without sudo
+LY_COLORS = Path(os.environ.get("LY_COLORS", "/etc/ly/lain/colors"))
 
 
 def palettes():
@@ -44,10 +47,20 @@ def lock(theme):
           + f"$lain = {frames}\n")
 
 
+def ly(theme):
+    if not LY_COLORS.exists():
+        return
+    if not os.access(LY_COLORS, os.W_OK):
+        raise SystemExit(f"palette.py: cannot write {LY_COLORS}, run boot/ly-theme.sh again")
+    LY_COLORS.write_text(" ".join(palettes()[1][theme]) + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("theme")
-    lock(parser.parse_args().theme)
+    theme = parser.parse_args().theme
+    lock(theme)
+    ly(theme)
 
 
 if __name__ == "__main__":

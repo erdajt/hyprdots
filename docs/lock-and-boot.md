@@ -23,6 +23,8 @@ python3 art/console_art.py art/src/luks.webp hypr/hyprlock/lain.pango --format m
 
 ly 1.4 on the console, lain's room as animated ascii behind the login box, with vi keys. it starts in insert mode; esc gives normal mode (h/j/k/l move and cycle), i goes back to typing. f3 suspends, f8 reboots into windows.
 
+it wears the desktop's theme: every theme switch writes the colors to `/etc/ly/lain/colors`, which `boot/ly-theme.sh` hands to you, and `ly/palette.sh` paints the console with them before ly draws. the clock and the text use the theme's rose so they stand out from the room.
+
 ```bash
 boot/ly-theme.sh          # install
 boot/ly-theme.sh --undo   # restore the previous config
