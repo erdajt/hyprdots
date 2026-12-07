@@ -55,6 +55,7 @@ every widget is one file in `quickshell/widgets/`. files named `main-*.qml` stac
 
 | widget | file | reads |
 | --- | --- | --- |
+| switches | `side-0-switches.qml` | `dunstctl is-paused`, a keep on flag |
 | clock | `main-1-clock.qml` | the system clock, once a minute |
 | github | `main-2-github.qml` | `~/.cache/hyprdots/github.json` |
 | notifications | `main-3-notifications.qml` | `dunstctl history`, every 2 s while open |
@@ -62,6 +63,13 @@ every widget is one file in `quickshell/widgets/`. files named `main-*.qml` stac
 | apps | `side-2-apps.qml` | `~/.local/state/hyprdots/usage.json` |
 
 widgets only exist while the dashboard is open, so a closed dashboard costs nothing.
+
+### switches
+
+- **focus** pauses dunst, so nothing pops up. switching it off dismisses whatever arrived meanwhile straight into the history, where the notifications widget shows it, instead of popping it all up at once.
+- **keep on** stops the idle lock. the screen locks after 30 idle minutes otherwise: hyprland starts `swayidle -w timeout 1800 ~/.config/hypr/scripts/idle-lock.sh`, and the script skips the lock while `$XDG_RUNTIME_DIR/hyprdots-keep-on` exists. the flag lives in the runtime folder, so it is gone after you log out. change the 1800 seconds in `hypr/apps.lua`.
+
+apps that play video also hold the lock off while they play, through the idle inhibit protocol swayidle respects.
 
 ### github
 

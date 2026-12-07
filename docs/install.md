@@ -31,6 +31,7 @@ $ ./install.sh --list
   notifications  dashboard widget: the last notifications
   vpn            dashboard widget: mullvad with the globe
   apps           dashboard widget: most used apps
+  switches       dashboard widget: focus silences notifications, keep on stops the idle lock
   grub           the lain grub theme
   ly             the lain login screen, enabled as the display manager
   network        r8125 driver selection for a realtek rtl8125d (only for that card) (off by default)

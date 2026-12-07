@@ -46,7 +46,7 @@ class InstallTests(unittest.TestCase):
         hypr.mkdir(parents=True)
         (hypr / ".theme-state").write_text("nord\n")
         (hypr / "monitors.lua").write_text("-- mine\n")
-        options = ("--without", "packages,grub,ly,nvim,zsh,vpn,github")
+        options = ("--without", "packages,grub,ly,nvim,zsh,vpn,github,switches")
         self.install(*options)
         self.install(*options)
         widgets = sorted(path.name for path in (self.home / ".config/quickshell/widgets").iterdir())

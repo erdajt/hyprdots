@@ -8,9 +8,9 @@ STATE="${XDG_STATE_HOME:-$HOME/.local/state}/hyprdots"
 BACKUP="$STATE/backup"
 
 COMPONENTS=(packages hypr waybar dunst terminals fonts wallpapers zsh nvim shell
-    clock github notifications vpn apps grub ly network luks dual-boot)
+    clock github notifications vpn apps switches grub ly network luks dual-boot)
 OFF_BY_DEFAULT=(network luks dual-boot)
-WIDGETS=(clock github notifications vpn apps)
+WIDGETS=(clock github notifications vpn apps switches)
 
 declare -A DESCRIBE=(
     [packages]="install every package the chosen components need, with one full system upgrade"
@@ -28,6 +28,7 @@ declare -A DESCRIBE=(
     [notifications]="dashboard widget: the last notifications"
     [vpn]="dashboard widget: mullvad with the globe"
     [apps]="dashboard widget: most used apps"
+    [switches]="dashboard widget: focus silences notifications, keep on stops the idle lock"
     [grub]="the lain grub theme"
     [ly]="the lain login screen, enabled as the display manager"
     [network]="r8125 driver selection for a realtek rtl8125d (only for that card)"
