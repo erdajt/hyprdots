@@ -3,6 +3,8 @@ import Quickshell
 import Quickshell.Hyprland
 
 ShellRoot {
+    readonly property var usage: Usage
+
     Wallpaper {}
 
     LazyLoader {

@@ -15,9 +15,10 @@ Picker {
             name: entry.name,
             detail: entry.comment || entry.genericName,
             icon: Quickshell.iconPath(entry.icon, true),
+            boost: Usage.boost(entry),
             entry: entry
         }))
-        .sort((a, b) => a.name.localeCompare(b.name))
+        .sort((a, b) => b.boost - a.boost || a.name.localeCompare(b.name))
 
     // through hyprland, so apps get the session's environment and not the shell's Qt scale
     function launch(id) {

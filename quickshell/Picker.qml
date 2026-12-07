@@ -46,9 +46,9 @@ PanelWindow {
     function filter(items, query) {
         if (!query)
             return items;
-        return items.map(item => ({ item, score: score(item.name, query) + ((item.detail || "").toLowerCase().includes(query.toLowerCase()) ? 20 : 0) + (item.boost || 0) }))
+        return items.map(item => ({ item, score: score(item.name, query) + ((item.detail || "").toLowerCase().includes(query.toLowerCase()) ? 20 : 0) }))
             .filter(entry => entry.score >= 20)
-            .sort((a, b) => b.score - a.score)
+            .sort((a, b) => b.score + (b.item.boost || 0) - a.score - (a.item.boost || 0))
             .map(entry => entry.item);
     }
 
