@@ -1,95 +1,13 @@
-* {
-    font-family: "Fira Sans", "Symbols Nerd Font", "CaskaydiaCove Nerd Font", "Roboto", sans-serif;
-    font-weight: 600;
-    font-size: 15px;
-    transition: background-color .3s ease-out;
-}
-
-window#waybar {
-    background: rgba(30, 35, 38, 0.25); /* Everforest bg0_hard w/ transparency */
-    color: #d3c6aa; /* fg */
-    font-family: "SpaceMono Nerd Font", "Symbols Nerd Font", "CaskaydiaCove Nerd Font", monospace;
-    border: none;
-}
-
-.modules-left,
-.modules-center,
-.modules-right {
-    background: rgba(30, 35, 38, 0.7); /* earthy overlay */
-    margin: 5px 10px;
-    padding: 0 5px;
-    border-radius: 15px;
-    border: 2px solid rgba(167, 192, 128, 0.6);
-}
-
-.modules-left {
-    padding: 0;
-}
-
-.modules-center {
-    padding: 0 10px;
-    background: rgba(30, 35, 38, 0.7);
-}
-
-#clock {
-    padding: 0 10px;
-    border-radius: 15px;
-    font-weight: normal;
-    color: rgba(167, 192, 128, 1);
-}
-
-#workspaces button {
-    background: transparent;
-    font-family: "SpaceMono Nerd Font", "Symbols Nerd Font", "CaskaydiaCove Nerd Font", monospace;
-    font-weight: 900;
-    font-size: 13pt;
-    color: #a7c080; /* Everforest green */
-    border: none;
-    border-radius: 15px;
-    padding: 0 5px;
-}
-
-#workspaces button.active {
-    background: #1e2326;
-    color: #d699b6;
-}
-
-#workspaces button:hover {
-    background: #323c41; /* lighter bg */
-    color: #d3c6aa; /* foreground */
-}
-
-#custom-arch {
-    margin-left: 5px;
-    padding: 0 10px;
-    font-size: 25px;
-    color: #a7c080; /* green accent */
-    transition: color .5s;
-}
-
-#custom-arch:hover {
-    color: #7fbbb3; /* teal highlight */
-}
-
-/* Fixed section */
-#cpu,
-#memory,
-#temperature,
-#network,
-#pulseaudio,
-#idle_inhibitor {
-    padding: 0 10px;
-    border-radius: 15px;
-    background: transparent;
-    color: #d3c6aa;
-}
-
-#clock:hover,
-#cpu:hover,
-#memory:hover,
-#temperature:hover,
-#network:hover,
-#pulseaudio:hover,
-#idle_inhibitor:hover {
-    background: rgba(43, 51, 57, 0.9); /* Everforest bg1 hover */
-}
+/* everforest: colors only, the look is in ../style.css */
+@define-color base #2d353b;
+@define-color surface #343f44;
+@define-color overlay #3d484d;
+@define-color text #d3c6aa;
+@define-color subtle #9da9a0;
+@define-color muted #7a8478;
+@define-color love #e67e80;
+@define-color gold #dbbc7f;
+@define-color rose #a7c080;
+@define-color pine #7fbbb3;
+@define-color foam #83c092;
+@define-color iris #d699b6;

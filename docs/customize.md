@@ -21,7 +21,7 @@ all in `hypr/keybinds.lua`. super is the main modifier.
 | super + 1-0 | workspace, with shift to move the window there |
 | super + s | scratchpad, with shift to send the window there |
 | super + shift + a / d | terminal opacity down / up |
-| super + shift + w | toggle waybar |
+| super + shift + w | show or hide the bar |
 | super + alt + s | copy a screenshot of an area |
 | super + alt + shift + s / c | save a screenshot of an area / the screen |
 | super + m | leave hyprland |
@@ -73,11 +73,23 @@ Card {
 
 1. add sixteen colors to `hypr/themes/palettes.json` in the order of `roles`
 2. `hypr/themes/<theme>.lua` for the borders
-3. `waybar/themes/`, `dunst/themes/<theme>.conf`, `ghostty/themes/<theme>.conf`, `alacritty/themes/<theme>.toml`
+3. `waybar/themes/<Theme>.css`, twelve `@define-color` lines, `dunst/themes/<theme>.conf`, `ghostty/themes/<theme>.conf`, `alacritty/themes/<theme>.toml`
 4. add the name to `THEMES` and the theme maps in `hypr/scripts/theme-toggle.sh`
 5. optionally `~/Wallpapers/<folder>/`, mapped in `THEME_FOLDER` in `hypr/scripts/wallpaper.sh`
 
 the shell, the lock screen and the dynamic wallpapers pick the theme up from the palette alone.
+
+## the bar
+
+waybar draws the base color at 90% over the animated lain face, which `quickshell/BarBackdrop.qml` plays on a strip under it. next to the stats:
+
+- focus: click to silence notifications, again to let them back. same switch as the dashboard
+- awake or the moon: keep on. click to never lock when idle
+- the vpn: the city or `exposed`. click to connect or disconnect, right click for the dashboard and its globe
+
+`hypr/scripts/waybar-status.sh` and `hypr/scripts/waybar-vpn.py` feed them.
+
+`waybar/style.css` is the whole look and every `waybar/themes/*.css` only defines colors, so one change restyles all seven themes. the temperature reads the amd `k10temp` sensor; on intel point `hwmon-path-abs` in `waybar/config.jsonc` at the `coretemp` device under `/sys/devices/platform/coretemp.0/hwmon`.
 
 ## a dynamic wallpaper
 

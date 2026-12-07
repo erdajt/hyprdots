@@ -2,100 +2,87 @@
     "layer": "top",
     "exclusive": true,
     "position": "top",
-    "height": 36,
-    "spacing": 3,
-    "modules-left": [
-        "custom/arch",
-        "hyprland/workspaces"
-    ],
-
-    "modules-center": [
-        "clock"
-    ],
-
-    "modules-right": [
-        "idle_inhibitor",
-        "pulseaudio",
-        "network",
-        "cpu",
-        "memory",
-        "temperature",
-    ],
+    "height": 32,
+    "spacing": 0,
+    "modules-left": ["custom/arch", "hyprland/workspaces"],
+    "modules-center": ["clock"],
+    "modules-right": ["custom/focus", "custom/keep-on", "custom/vpn", "pulseaudio", "network", "cpu", "memory", "temperature"],
 
     "custom/arch": {
         "format": "󰣇",
         "tooltip": true,
-        "tooltip-format": "btw"
+        "tooltip-format": "btw",
+        "on-click": "hyprctl eval 'hl.dispatch(hl.dsp.global(\"quickshell:launcher\"))'"
     },
 
     "hyprland/workspaces": {
         "disable-scroll": true,
         "all-outputs": true,
         "warp-on-scroll": false,
-        "format": "{name}",
-        "format-icons": {
-            "urgent": "",
-            "active": "",
-            "default": ""
-        }
+        "format": "{name}"
     },
 
     "clock": {
-        "format": "{:%H:%M | %e %B}",
-        "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>",
-        "format-alt": "{:%Y-%m-%d}"
+        "format": "{:%H:%M  <span weight='500' fgalpha='60%%'>%a %e %b</span>}",
+        "tooltip-format": "<tt><small>{calendar}</small></tt>",
+        "on-click": "hyprctl eval 'hl.dispatch(hl.dsp.global(\"quickshell:dashboard\"))'"
     },
 
-    "idle_inhibitor": {
-        "format": "{icon}",
-        "format-icons": {
-            "activated": "",
-            "deactivated": ""
-        }
+    "custom/focus": {
+        "exec": "~/.config/hypr/scripts/waybar-status.sh focus",
+        "return-type": "json",
+        "interval": 5,
+        "signal": 8,
+        "on-click": "~/.config/hypr/scripts/waybar-status.sh toggle-focus"
+    },
+
+    "custom/keep-on": {
+        "exec": "~/.config/hypr/scripts/waybar-status.sh keep-on",
+        "return-type": "json",
+        "interval": 5,
+        "signal": 8,
+        "on-click": "~/.config/hypr/scripts/waybar-status.sh toggle-keep-on"
+    },
+
+    "custom/vpn": {
+        "exec": "~/.config/hypr/scripts/waybar-vpn.py",
+        "return-type": "json",
+        "restart-interval": 10,
+        "on-click": "~/.config/hypr/scripts/waybar-vpn.py --toggle",
+        "on-click-right": "hyprctl eval 'hl.dispatch(hl.dsp.global(\"quickshell:dashboard\"))'"
     },
 
     "pulseaudio": {
-        "format": "{icon}  {volume}%",
-        "format-bluetooth": "{icon} {volume}%  {format_source}",
-        "format-bluetooth-muted": " {icon} {format_source}",
-        "format-muted": " {format_source}",
-        "format-source": " {volume}%",
-        "format-source-muted": "",
+        "format": "{icon} {volume}",
+        "format-muted": "󰝟 mute",
         "format-icons": {
-            "headphone": "",
-            "hands-free": "",
-            "headset": "",
-            "phone": "",
-            "portable": "",
-            "car": "",
             "default": ["", "", ""]
         },
         "on-click": "pavucontrol"
     },
 
     "network": {
-        "format-wifi": "  {essid} ({signalStrength}%)",
-        "format-ethernet": "{ipaddr}/{cidr} 󰈀",
-        "tooltip-format": "{ifname} via {gwaddr} 󰈀",
-        "format-linked": "{ifname} (No IP) 󰈀",
-        "format-disconnected": "Disconnected ⚠",
-        "on-click": "sh ~/scripts/rofi-wifi-menu/rofi-wifi-menu.sh"
+        "format-wifi": "󰖩 {essid}",
+        "format-ethernet": "󰈀",
+        "format-linked": "󰈀 no ip",
+        "format-disconnected": "󰈀 offline",
+        "tooltip-format": "{ifname} {ipaddr}/{cidr}"
     },
 
     "cpu": {
-        "format": "  {usage}%",
-        "tooltip": true
+        "format": " {usage}%"
     },
 
     "memory": {
-        "format": "  {}%",
-        "tooltip": true
+        "format": "󰍛 {}%"
     },
 
     "temperature": {
         "interval": 10,
-        "critical-threshold": 100,
-        "format-critical": " {temperatureC}",
-        "format": " {temperatureC}°C"
-    },
+        "hwmon-path-abs": "/sys/devices/pci0000:00/0000:00:18.3/hwmon",
+        "input-filename": "temp1_input",
+        "critical-threshold": 90,
+        "format": " {temperatureC}°",
+        "format-critical": " {temperatureC}°"
+    }
 }

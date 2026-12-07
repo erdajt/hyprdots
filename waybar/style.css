@@ -1,27 +1,131 @@
 @import "./themes/active.css";
 
-/* Compact dimensions shared by every desktop theme. */
-* { font-size: 14px; }
+* {
+    font-family: "CaskaydiaCove Nerd Font", monospace;
+    font-size: 14px;
+    font-weight: 500;
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+}
+
+window#waybar {
+    background: alpha(@base, 0.9);
+    color: @text;
+    border-bottom: 1px solid @overlay;
+}
+
+tooltip {
+    background: @surface;
+    border: 1px solid @overlay;
+}
+
+tooltip label {
+    color: @text;
+}
 
 .modules-left,
-.modules-center,
 .modules-right {
-    margin: 4px 8px;
-    padding: 0 4px;
-}
-
-#workspaces button {
-    font-size: 12pt;
-    min-height: 0;
-    padding: 0 4px;
-}
-
-#clock, #memory, #temperature, #cpu, #network, #pulseaudio,
-#backlight, #language, #battery, #custom-media, #tray, #idle_inhibitor {
-    padding: 0 8px;
+    margin: 0 10px;
 }
 
 #custom-arch {
-    font-size: 19px;
+    color: @rose;
+    font-size: 18px;
+    padding: 0 14px 0 6px;
+}
+
+#workspaces button {
+    background: transparent;
+    color: @muted;
     padding: 0 8px;
+    box-shadow: inset 0 -2px transparent;
+    transition: color .2s, box-shadow .2s;
+}
+
+#workspaces button.visible {
+    color: @subtle;
+}
+
+#workspaces button.active {
+    color: @text;
+    font-weight: 700;
+    box-shadow: inset 0 -2px @rose;
+}
+
+#workspaces button.urgent {
+    color: @love;
+}
+
+#workspaces button:hover {
+    background: @surface;
+    color: @text;
+}
+
+#clock {
+    color: @text;
+    font-weight: 700;
+}
+
+#custom-focus,
+#custom-keep-on,
+#custom-vpn,
+#pulseaudio,
+#network,
+#cpu,
+#memory,
+#temperature {
+    padding: 0 10px;
+    color: @subtle;
+}
+
+#custom-focus.off,
+#custom-keep-on.off {
+    color: @muted;
+}
+
+#custom-focus.on,
+#custom-keep-on.on,
+#custom-vpn.connecting {
+    color: @gold;
+}
+
+#custom-vpn.connected {
+    color: @foam;
+}
+
+#custom-vpn.disconnected {
+    color: @love;
+}
+
+#pulseaudio {
+    color: @iris;
+}
+
+#pulseaudio.muted {
+    color: @muted;
+}
+
+#network {
+    color: @foam;
+}
+
+#network.disconnected {
+    color: @love;
+}
+
+#cpu {
+    color: @pine;
+}
+
+#memory {
+    color: @rose;
+}
+
+#temperature {
+    color: @gold;
+}
+
+#temperature.critical {
+    color: @love;
 }
