@@ -215,7 +215,7 @@ Wofi menus fully themed with solid backgrounds and consistent spacing.
 
 ### Dependencies
 ```bash
-hyprland waybar ghostty alacritty wofi dunst firefox neovim imagemagick python
+hyprland hyprlock waybar ghostty alacritty wofi dunst firefox neovim imagemagick python
 ```
 
 Install the terminal you intend to use; both config directories are included.
@@ -340,6 +340,104 @@ systemctl --user daemon-reload
 **Available themes:**
 `everforest` • `rose-pine` • `nord` • `tokyo-night` • `tokyo-dracula` • `dracula` • `catppuccin-mocha`
 
+### Lock Screen
+
+**Super+Alt+L** runs hyprlock with the LUKS screen: the same animated face and
+prompt window, plus a block clock with the date. It is Rose Pine whatever the
+desktop theme is. **Esc** clears what was typed.
+
+![Lock screen](screenshots/lain/hyprlock.png)
+
+`hypr/hyprlock.conf` draws the picture as a text label that shows the next
+line of `hypr/hyprlock/lain.pango` every 80 ms, and
+`hypr/scripts/lock-clock.sh` prints the clock into its panel. The clock, the
+password field and the wrong password line sit on the picture's 8x16 cell
+grid, counted from the centre of a 1920x1080 picture. Animating it costs about
+a quarter of a CPU core while the screen is locked.
+
+Regenerate the frames with:
+
+```bash
+python3 art/console_art.py art/src/luks.webp hypr/hyprlock/lain.pango --format markup \
+    --gamma 1.2 --window-center 0.7 --columns 240 --lines 67
+```
+
+### Login Screen
+
+`ly/` is a Rose Pine login screen for ly 1.4 on the Linux console: Lain's room
+as animated ASCII behind the login box, with vi keys. It starts in insert mode; **Esc** enters
+normal mode (**h/j/k/l** to move and cycle), **i** returns to typing.
+**F3** suspends and **F8** reboots into Windows.
+
+![Login screen](screenshots/lain/ly.png)
+
+```bash
+~/hyprdots/boot/ly-theme.sh          # install
+~/hyprdots/boot/ly-theme.sh --undo   # restore the previous config
+```
+
+The installer needs sudo and restarts ly only on ttys without a session, so
+the tty you are logged in on changes after the next reboot.
+
+The background is made for a 240x67 console (1920x1080 with an 8x16 font).
+Regenerate it from another image or animation, or for another size:
+
+```bash
+python3 art/console_art.py art/src/ly.gif ly/lain.dur --format dur --gamma 1.3 --columns 240 --lines 67
+```
+
+### Boot Screens
+
+The look carries through the boot, each stage with its own picture: a GRUB
+theme, then a passphrase window over an animated face at the LUKS prompt.
+
+![GRUB menu](screenshots/lain/grub.png)
+
+![LUKS passphrase prompt](screenshots/lain/luks.png)
+
+The pictures here come from the real programs under test: GRUB and the
+initramfs hook booted in QEMU, ly run in a pseudo-terminal and drawn with the
+console font, hyprlock in a nested Hyprland.
+
+```bash
+~/hyprdots/boot/grub-theme.sh        # GRUB theme and menu entries, --undo restores the stock ones
+~/hyprdots/boot/luks-theme.sh        # initramfs hook before encrypt, --undo removes it
+~/hyprdots/boot/dual-boot.sh         # Windows entry in GRUB, GRUB first in the firmware
+```
+
+All three need sudo and keep the previous menu as `/boot/grub/grub.cfg.bak`.
+
+`grub-theme.sh` builds the theme from `grub/` and the CaskaydiaCove Nerd Font.
+GRUB only draws icons for entries that carry a class, which the stock `uki`
+and firmware entries do not, so it installs `14_lain_uki` and
+`30_lain_firmware` into `/etc/grub.d` and switches `15_uki` and
+`30_uefi-firmware` off. Run it again after adding or removing a kernel, or if
+a GRUB update brings the stock firmware entry back.
+
+`luks-theme.sh` rebuilds every unified kernel image and first copies each to
+`<name>.efi.bak`; if the new one does not boot, press **c** in GRUB and run
+`chainloader /EFI/Linux/<name>.efi.bak` then `boot`. The hook asks for the
+passphrase itself and unlocks the volume; **Esc**, or anything it cannot
+handle, falls back to the plain `encrypt` prompt.
+
+`dual-boot.sh` registers a firmware entry named GRUB and puts it first. Some
+boards rebuild that order from their own setup at every start: the MSI one this
+was written on put Windows back twice. There the order has to be set in the
+firmware setup itself, under Boot, in the hard disk priorities: GRUB first.
+
+The LUKS screen exists for 240x67 and 100x37 consoles and the hook picks by
+framebuffer size. Regenerate the screens and the GRUB background with:
+
+```bash
+python3 art/console_art.py art/src/luks.webp luks/lain-240x67.ans --format steps \
+    --gamma 1.2 --window-center 0.7 --frame-seconds 0.08 --columns 240 --lines 67
+python3 art/console_art.py art/src/grub.png /tmp/grub.png --format png \
+    --gravity north --gamma 0.8 --columns 320 --lines 90
+magick /tmp/grub.png -resize 1920x1080 -strip PNG24:grub/background.png
+```
+
+`art/quote_wall.py` redraws an image as the quote wall of `Wallpapers/lain*.png`.
+
 ### Wallpaper Picker
 ```bash
 ~/.config/hypr/scripts/wallpicker.sh
@@ -395,12 +493,17 @@ hyprdots/
 ├── ghostty/         Ghostty config, native themes, and opacity/reload helper
 ├── fontconfig/      Cascadia font hinting
 ├── systemd/         Optional Ghostty service workaround
-├── boot/            Bootloader theming scripts
+├── boot/            Installers for the GRUB, LUKS and login screen themes
 ├── dunst/           Notification daemon config
 ├── hypr/            Hyprland compositor config
-│   ├── scripts/     Theme toggle, wallpaper picker
+│   ├── hyprlock/    Lock screen frames
+│   ├── scripts/     Theme toggle, wallpaper picker, lock screen clock
 │   ├── terminal.conf Terminal selection and optional path overrides
 │   └── themes/      Per-theme border colors
+├── art/             Generators and source pictures for the login and boot screens
+├── grub/            GRUB theme layout and menu entry generators
+├── luks/            Initramfs hook and console screens for the LUKS prompt
+├── ly/              Login screen config, palette and animated background
 ├── waybar/          Status bar config
 │   └── themes/      Per-theme CSS
 ├── wofi/            Launcher config
@@ -416,7 +519,7 @@ hyprdots/
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
-bash -n hypr/scripts/terminal.sh hypr/scripts/theme-toggle.sh alacritty/opacity.sh
+bash -n hypr/scripts/terminal.sh hypr/scripts/theme-toggle.sh alacritty/opacity.sh boot/*.sh
 ghostty +validate-config --config-file="$PWD/ghostty/config.ghostty"
 ```
 

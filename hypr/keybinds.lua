@@ -8,6 +8,7 @@ hl.bind(mod .. " + SHIFT + A", hl.dsp.exec_cmd(apps.terminal .. " opacity -"))
 hl.bind(mod .. " + SHIFT + D", hl.dsp.exec_cmd(apps.terminal .. " opacity +"))
 hl.bind("ALT + Q", hl.dsp.window.close())
 hl.bind(mod .. " + M", hl.dsp.exit())
+hl.bind(mod .. " + ALT + L", hl.dsp.exec_cmd("hyprlock"))
 
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen({ action = "toggle", mode = "fullscreen" }))
 hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))

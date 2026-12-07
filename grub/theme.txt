@@ -1,0 +1,63 @@
+title-text: ""
+desktop-image: "background.png"
+desktop-image-scale-method: "crop"
+desktop-color: "#191724"
+terminal-font: "Lain Regular 14"
+terminal-box: "terminal_*.png"
+message-font: "Lain Regular 14"
+message-color: "#e0def4"
+message-bg-color: "#191724"
+
+# components paint bottom-up: what comes first here ends on top
+
++ label {
+    id = "__timeout__"
+    left = 50%+6
+    width = 300
+    top = 50%-194
+    align = "right"
+    font = "Lain Regular 14"
+    color = "#ebbcba"
+    text = "open the nExt in %d"
+}
+
++ progress_bar {
+    id = "__timeout__"
+    left = 50%-319
+    width = 638
+    top = 50%-105
+    height = 28
+    bar_style = "bar_*.png"
+    highlight_style = "elapsed_*.png"
+}
+
++ image {
+    left = 50%-306
+    top = 50%-201
+    file = "header.png"
+}
+
++ image {
+    left = 50%-306
+    top = 50%+161
+    file = "footer.png"
+}
+
++ boot_menu {
+    left = 50%-320
+    width = 640
+    top = 50%-202
+    height = 404
+    menu_pixmap_style = "menu_*.png"
+    item_font = "Lain Regular 18"
+    item_color = "#908caa"
+    selected_item_color = "#e0def4"
+    selected_item_pixmap_style = "select_*.png"
+    item_height = 40
+    item_padding = 10
+    item_spacing = 6
+    icon_width = 28
+    icon_height = 28
+    item_icon_space = 16
+    scrollbar = false
+}

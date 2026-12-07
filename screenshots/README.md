@@ -16,3 +16,5 @@ screenshots/
 └── ...
 ```
 
+`lain/` holds the boot, login and lock screens: `grub.png`, `luks.png`, `ly.png` and `hyprlock.png`.
+

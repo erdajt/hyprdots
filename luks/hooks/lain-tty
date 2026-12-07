@@ -1,0 +1,87 @@
+#!/usr/bin/ash
+
+lain_prompt() {
+    local screen="$1" device="$2" name="$3" saved key pass="" stars="" frame=0 unlock
+    local field_row field_col field_width status_row status_col frames delay
+    local delete escape sequence
+
+    read -r field_row field_col field_width status_row status_col frames delay < "$screen"
+    delete="$(printf '\177')"
+    escape="$(printf '\033')"
+    saved="$(stty -g)" || return 1
+    trap 'stty "$saved"; printf "\033[?25h\033[0m\033[2J\033[H"' EXIT
+    stty -echo -icanon
+
+    next_frame() {
+        sed -n "$((frame + 3))p" "$screen"
+        frame=$(((frame + 1) % frames))
+    }
+    show_field() {
+        printf '\033[%s;%sH\033[22;37m%-*.*s' "$field_row" "$field_col" "$field_width" "$field_width" "$stars"
+    }
+    show_status() {
+        printf '\033[%s;%sH\033[%sm%-30s' "$status_row" "$status_col" "$1" "$2"
+    }
+
+    sed -n 2p "$screen"
+    while :; do
+        if ! IFS= read -r -n 1 -t "$delay" key; then
+            next_frame
+            continue
+        fi
+        case "$key" in
+            "$escape")
+                sequence=""
+                while IFS= read -r -n 1 -t 0.05 key; do
+                    sequence="$sequence$key"
+                done
+                [ -n "$sequence" ] || return 1
+                ;;
+            "$delete")
+                pass="${pass%?}"
+                stars="${stars%?}"
+                ;;
+            "")
+                show_status "22;33" "connecting to the wired..."
+                printf '%s' "$pass" | cryptsetup open --type luks --key-file=- "$device" "$name" > /dev/null 2>&1 &
+                unlock=$!
+                while kill -0 "$unlock" 2> /dev/null; do
+                    next_frame
+                    sleep "$delay"
+                done
+                wait "$unlock" && return 0
+                pass=""
+                stars=""
+                show_status "22;31" "you are not remembered"
+                ;;
+            *)
+                pass="$pass$key"
+                stars="$stars*"
+                ;;
+        esac
+        show_field
+    done
+}
+
+run_hook() {
+    # a subshell, so that no failure here can end init; the encrypt hook asks itself when this one gives up
+    (
+        [ -n "$cryptdevice" ] && [ -z "$cryptkey" ] || exit 0
+        IFS=: read -r device name options << EOF
+$cryptdevice
+EOF
+        [ -z "$options" ] && [ ! -b "/dev/mapper/$name" ] || exit 0
+        IFS=, read -r width height < /sys/class/graphics/fb0/virtual_size
+        screen="/usr/local/share/lain-tty/lain-$((width / 8))x$((height / 16)).ans"
+        [ -r "$screen" ] || exit 0
+        modprobe -a -q dm-crypt > /dev/null 2>&1
+        resolved="$(resolve_device "$device")" && cryptsetup isLuks "$resolved" || exit 0
+
+        sh /usr/local/share/lain-tty/palette.sh
+        lain_prompt "$screen" "$resolved" "$name"
+    ) < /dev/console > /dev/console 2> /dev/null
+}
+
+run_cleanuphook() {
+    printf '\033[0m\033[r\033[2J\033[H' > /dev/console
+}
