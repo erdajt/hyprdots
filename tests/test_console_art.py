@@ -40,5 +40,24 @@ class CellsTests(unittest.TestCase):
             self.assertTrue(backs <= set(range(16)) and len(backs) > 1, backs)
 
 
+class ApngTests(unittest.TestCase):
+    def test_cells_become_an_animation_indexed_by_role(self):
+        with tempfile.TemporaryDirectory(prefix="hyprdots-test-") as temp:
+            folder = Path(temp)
+            subprocess.run([sys.executable, ROOT / "art/console_art.py", ROOT / "art/src/luks.webp",
+                            folder / "face.ascii.png", "--columns", "30", "--lines", "8", "--format", "cells"],
+                           check=True)
+            subprocess.run([sys.executable, ROOT / "art/cells_apng.py", folder / "face.ascii.json",
+                            folder / "face.png", "--crop", "2,1,20,6"], check=True)
+            with Image.open(folder / "face.png") as image:
+                self.assertEqual((image.mode, image.size), ("P", (160, 96)))
+                self.assertEqual(bytes(image.getpalette()[:48]).hex(), "".join(console_art.PLAIN.palette))
+                self.assertGreater(image.n_frames, 1)
+            failed = subprocess.run([sys.executable, ROOT / "art/cells_apng.py", folder / "face.ascii.json",
+                                     folder / "bad.png", "--crop", "20,0,20,8"], capture_output=True, text=True)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn("outside the 30x8 grid", failed.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
