@@ -106,7 +106,7 @@ class AppTests(unittest.TestCase):
         self.spicetify = self.home / ".config/spicetify/Themes/lain"
         self.vesktop = self.home / ".config/vesktop/themes"
         self.env = dict(os.environ, HOME=str(self.home), LY_COLORS=str(self.home / "no-ly"))
-        for name in ("SPICETIFY_THEME", "VESKTOP_THEMES", "GTK_CONFIG"):
+        for name in ("SPICETIFY_THEME", "VESKTOP_THEMES", "GTK_CONFIG", "BRAVE_CONFIG"):
             self.env.pop(name, None)
 
     def switch(self, theme):
@@ -172,6 +172,22 @@ class AppTests(unittest.TestCase):
         self.assertEqual(mine.read_text(), "window { color: red; }\n")
         self.assertIn("leaving", result.stderr)
         self.assertTrue((self.home / ".config/gtk-4.0/gtk.css").exists())
+
+    def test_brave_new_tab_takes_the_terminal_background_while_closed(self):
+        brave = self.home / ".config/BraveSoftware/Brave-Browser"
+        preferences = brave / "Default/Preferences"
+        preferences.parent.mkdir(parents=True)
+        preferences.write_text(json.dumps({"brave": {"new_tab_page": {"show_clock": False}}, "kept": 1}))
+        terminal = self.home / ".config/ghostty/themes/nord.conf"
+        terminal.parent.mkdir(parents=True)
+        terminal.write_text("background = #0a0b0c\n")
+        self.switch("nord")
+        written = json.loads(preferences.read_text())
+        self.assertEqual(written["brave"]["new_tab_page"]["background"]["selected_value"], "#0a0b0c")
+        self.assertEqual((written["kept"], written["brave"]["new_tab_page"]["show_clock"]), (1, False))
+        (brave / "SingletonLock").symlink_to("host-1")
+        self.switch("everforest")
+        self.assertEqual(json.loads(preferences.read_text()), written)
 
 
 if __name__ == "__main__":

@@ -34,6 +34,7 @@ $ ./install.sh --list
   switches       dashboard widget: focus silences notifications, keep on stops the idle lock
   spotify        spotify through spotify-launcher, themed by spicetify (needs spicetify-cli from the aur) (off by default)
   discord        the lain theme for vesktop (needs vesktop-bin from the aur) (off by default)
+  brave          brave in gtk colors, terminal font for code, a plain new tab, no rewards, wallet, vpn, leo or news (needs brave-bin from the aur) (off by default)
   grub           the lain grub theme
   ly             the lain login screen, enabled as the display manager
   network        r8125 driver selection for a realtek rtl8125d (only for that card) (off by default)

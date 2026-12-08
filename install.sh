@@ -8,8 +8,8 @@ STATE="${XDG_STATE_HOME:-$HOME/.local/state}/hyprdots"
 BACKUP="$STATE/backup"
 
 COMPONENTS=(packages hypr waybar dunst terminals fonts wallpapers zsh nvim shell
-    clock github notifications vpn apps switches spotify discord grub ly network luks dual-boot)
-OFF_BY_DEFAULT=(spotify discord network luks dual-boot)
+    clock github notifications vpn apps switches spotify discord brave grub ly network luks dual-boot)
+OFF_BY_DEFAULT=(spotify discord brave network luks dual-boot)
 WIDGETS=(clock github notifications vpn apps switches)
 
 declare -A DESCRIBE=(
@@ -31,6 +31,7 @@ declare -A DESCRIBE=(
     [switches]="dashboard widget: focus silences notifications, keep on stops the idle lock"
     [spotify]="spotify through spotify-launcher, themed by spicetify (needs spicetify-cli from the aur)"
     [discord]="the lain theme for vesktop (needs vesktop-bin from the aur)"
+    [brave]="brave in gtk colors, terminal font for code, a plain new tab, no rewards, wallet, vpn, leo or news (needs brave-bin from the aur)"
     [grub]="the lain grub theme"
     [ly]="the lain login screen, enabled as the display manager"
     [network]="r8125 driver selection for a realtek rtl8125d (only for that card)"
@@ -53,6 +54,7 @@ declare -A PACKAGES=(
     [ly]="ly"
     [spotify]="spotify-launcher"
 )
+BRAVE="$CONFIG/BraveSoftware/Brave-Browser"
 SPOTIFY="$HOME/.local/share/spotify-launcher/install/usr/share/spotify"
 APPLICATIONS="$HOME/.local/share/applications"
 
@@ -203,6 +205,26 @@ install_discord() {
     fi
 }
 
+install_brave() {
+    [[ -f "$BRAVE/Default/Preferences" ]] || $DRY_RUN || { echo "Skipping brave: open brave once so it makes a profile" >&2; return 0; }
+    [[ ! -L "$BRAVE/SingletonLock" ]] || { echo "Skipping brave: close it first, it rewrites its settings when it quits" >&2; return 0; }
+    backup_once "$BRAVE/Default/Preferences"
+    $DRY_RUN && echo "+ merge brave/preferences.json into $BRAVE/Default/Preferences" || python3 - "$REPO/brave/preferences.json" "$BRAVE/Default/Preferences" <<'PYTHON'
+import json, sys
+def merge(into, new):
+    for key, value in new.items():
+        if isinstance(value, dict) and isinstance(into.get(key), dict):
+            merge(into[key], value)
+        else:
+            into[key] = value
+ours, path = sys.argv[1], sys.argv[2]
+preferences = json.load(open(path))
+merge(preferences, json.load(open(ours)))
+json.dump(preferences, open(path, "w"), separators=(",", ":"))
+PYTHON
+    run sudo install -Dm644 "$REPO/brave/policies.json" /etc/brave/policies/managed/hyprdots.json
+}
+
 install_boot() {
     if chosen grub; then
         if [[ -f /etc/default/grub ]]; then run "$REPO/boot/grub-theme.sh"; else echo "Skipping grub: /etc/default/grub is missing" >&2; fi
@@ -263,15 +285,16 @@ main() {
     chosen vpn && run sudo systemctl enable --now mullvad-daemon.service
     chosen spotify && install_spotify
     chosen discord && install_discord
+    chosen brave && install_brave
     install_boot
     if chosen hypr; then
         [[ -s "$CONFIG/hypr/.theme-state" ]] || $DRY_RUN || echo rose-pine > "$CONFIG/hypr/.theme-state"
     fi
-    if chosen hypr || chosen spotify || chosen discord; then
+    if chosen hypr || chosen spotify || chosen discord || chosen brave; then
         if [[ -x "$CONFIG/hypr/scripts/palette.py" ]] || chosen hypr; then
             run "$CONFIG/hypr/scripts/palette.py" "$(cat "$CONFIG/hypr/.theme-state" 2>/dev/null || echo rose-pine)"
         else
-            echo "The spotify and discord themes are written by the hypr component, install it too" >&2
+            echo "The spotify, discord and brave themes are written by the hypr component, install it too" >&2
         fi
     fi
     chosen spotify && [[ -d "$CONFIG/spicetify/Themes/lain" ]] && run spicetify backup apply -n

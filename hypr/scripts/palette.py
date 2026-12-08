@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Recolor the lock screen, the ly login screen, gtk, spotify and vesktop for a theme from hypr/themes/palettes.json."""
+"""Recolor the lock screen, the ly login screen, gtk, spotify, vesktop and brave's new tab for a theme from hypr/themes/palettes.json."""
 import argparse
 import base64
 import json
@@ -22,6 +22,7 @@ APPS = CONFIG / "themes/apps"
 SPICETIFY = Path(os.environ.get("SPICETIFY_THEME", Path.home() / ".config/spicetify/Themes/lain"))
 VESKTOP = Path(os.environ.get("VESKTOP_THEMES", Path.home() / ".config/vesktop/themes"))
 GTK = Path(os.environ.get("GTK_CONFIG", Path.home() / ".config"))
+BRAVE = Path(os.environ.get("BRAVE_CONFIG", Path.home() / ".config/BraveSoftware/Brave-Browser"))
 GTK_MARK = "/* written by hypr/scripts/palette.py on every theme switch */\n"
 SPICE = {"text": "text", "subtext": "subtle", "main": "base", "main-elevated": "surface", "highlight": "overlay",
          "highlight-elevated": "highlight_med", "sidebar": "base", "player": "base", "card": "surface",
@@ -138,6 +139,20 @@ def gtk(theme):
         write(css, GTK_MARK + template.replace("/* palette */\n", palette))
 
 
+def brave(theme):
+    """Brave's new tab takes the terminal's background, written only while brave is closed since it rewrites its preferences on exit."""
+    preferences = BRAVE / "Default/Preferences"
+    if not preferences.exists() or (BRAVE / "SingletonLock").is_symlink():
+        return
+    roles, themes = palettes()
+    colors = dict(zip(roles, themes[theme]))
+    data = json.loads(preferences.read_text())
+    page = data.setdefault("brave", {}).setdefault("new_tab_page", {})
+    page["background"] = {"random": False, "selected_value": f"#{terminal(theme, colors)[0]}", "type": "color"}
+    page["show_background_image"] = True
+    write(preferences, json.dumps(data, separators=(",", ":")))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("theme")
@@ -147,6 +162,7 @@ def main():
     gtk(theme)
     spotify(theme)
     vesktop(theme)
+    brave(theme)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,20 @@
+{
+    "extensions": {"theme": {"id": "", "system_theme": 1}},
+    "browser": {"theme": {"color_scheme2": 2}},
+    "webkit": {"webprefs": {"fonts": {"fixed": {"Zyyy": "CaskaydiaCove Nerd Font"}}}},
+    "ntp": {"shortcust_visible": false},
+    "brave": {
+        "new_tab_page": {
+            "show_background_image": false,
+            "show_branded_background_image": false,
+            "show_sponsored_sites": false,
+            "show_stats": false,
+            "show_clock": false,
+            "show_brave_news": false,
+            "show_rewards": false,
+            "show_brave_vpn": false,
+            "show_together": false,
+            "hide_all_widgets": true
+        }
+    }
+}

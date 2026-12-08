@@ -64,3 +64,13 @@ thunar takes the gtk theme from [themes](themes.md): the terminal's font and col
 ```bash
 sudo pacman -S --needed tumbler papirus-icon-theme
 ```
+
+## brave
+
+brave draws its tabs and toolbar from the gtk theme, so it takes the colors of the theme that was on when it started. the new tab is a plain page in the terminal's background, with no images, widgets or shortcuts. code on websites uses the terminal font. rewards, wallet, vpn, leo and news are off by policy.
+
+```bash
+./install.sh --only brave              # with brave closed, it rewrites its settings when it quits
+```
+
+the settings it merges are in `brave/preferences.json`, the policy in `brave/policies.json`, installed to `/etc/brave/policies/managed/` with sudo. a theme switch recolors the new tab only while brave is closed, for the same reason. restart brave after a switch for the new colors.
