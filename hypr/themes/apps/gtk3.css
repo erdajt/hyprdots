@@ -1,0 +1,199 @@
+/* palette */
+
+@define-color theme_bg_color @lain_base;
+@define-color theme_fg_color @lain_text;
+@define-color theme_base_color @lain_base;
+@define-color theme_text_color @lain_text;
+@define-color theme_selected_bg_color @lain_highlight_med;
+@define-color theme_selected_fg_color @lain_text_bright;
+@define-color insensitive_bg_color @lain_surface;
+@define-color insensitive_fg_color @lain_muted;
+@define-color borders @lain_overlay;
+@define-color unfocused_borders @lain_overlay;
+@define-color warning_color @lain_gold;
+@define-color error_color @lain_love;
+@define-color success_color @lain_foam;
+
+window,
+.background,
+dialog,
+popover,
+menu,
+.menu,
+.context-menu {
+    background-color: @lain_base;
+    color: @lain_text;
+}
+
+headerbar,
+.titlebar,
+toolbar,
+.toolbar,
+menubar,
+statusbar {
+    background: @lain_surface;
+    color: @lain_text;
+    border-color: @lain_overlay;
+    box-shadow: none;
+}
+
+headerbar:backdrop,
+.titlebar:backdrop {
+    background: @lain_base;
+}
+
+/* file views sit over the lain face, like the shell's pickers */
+.view,
+iconview,
+treeview,
+textview text {
+    background-color: transparent;
+    color: @lain_text;
+}
+
+.thunar scrolledwindow {
+    background-image: linear-gradient(alpha(@lain_base, 0.88), alpha(@lain_base, 0.88)), url("lain/face.png");
+    background-size: cover;
+    background-position: center;
+}
+
+notebook,
+notebook > stack {
+    background: transparent;
+    border: none;
+}
+
+notebook > header {
+    background: @lain_surface;
+    border-color: @lain_overlay;
+}
+
+notebook > header tab:checked {
+    color: @lain_rose;
+    box-shadow: inset 0 -2px @lain_rose;
+}
+
+.view:selected,
+iconview:selected,
+treeview:selected,
+row:selected,
+menuitem:hover,
+.menuitem:hover,
+modelbutton:hover {
+    background-color: @lain_highlight_med;
+    color: @lain_text_bright;
+}
+
+.sidebar,
+placessidebar,
+placessidebar list,
+.sidebar row {
+    background-color: @lain_surface;
+    color: @lain_subtle;
+}
+
+.sidebar row:selected,
+placessidebar row:selected {
+    background-color: @lain_overlay;
+    color: @lain_rose;
+}
+
+entry,
+spinbutton {
+    background: @lain_surface;
+    color: @lain_text;
+    border: 1px solid @lain_highlight_med;
+    border-radius: 0;
+    box-shadow: none;
+    font-family: "CaskaydiaCove Nerd Font Mono";
+    caret-color: @lain_rose;
+}
+
+entry:focus,
+spinbutton:focus {
+    border-color: @lain_rose;
+}
+
+button {
+    background: @lain_surface;
+    color: @lain_text;
+    border: 1px solid @lain_overlay;
+    border-radius: 0;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+button:hover {
+    background: @lain_overlay;
+}
+
+button:active,
+button:checked {
+    background: @lain_highlight_med;
+    color: @lain_rose;
+}
+
+button.suggested-action {
+    background: @lain_rose;
+    color: @lain_base;
+}
+
+button.destructive-action {
+    background: @lain_love;
+    color: @lain_base;
+}
+
+/* the path bar reads like a prompt */
+.path-bar button,
+.thunar .location-button {
+    font-family: "CaskaydiaCove Nerd Font Mono";
+}
+
+.path-bar button:checked {
+    color: @lain_rose;
+}
+
+scrollbar,
+scrollbar trough {
+    background: transparent;
+    border: none;
+}
+
+scrollbar slider {
+    background: @lain_highlight_med;
+    border-radius: 0;
+    min-width: 4px;
+    min-height: 4px;
+}
+
+scrollbar slider:hover {
+    background: @lain_rose;
+}
+
+selection,
+*:selected {
+    background-color: @lain_highlight_med;
+    color: @lain_text_bright;
+}
+
+tooltip,
+tooltip.background {
+    background: @lain_surface;
+    color: @lain_text;
+    border: 1px solid @lain_overlay;
+    border-radius: 0;
+}
+
+separator {
+    background: @lain_overlay;
+}
+
+progressbar progress,
+scale highlight,
+switch:checked,
+checkbutton check:checked,
+radiobutton radio:checked {
+    background: @lain_rose;
+    color: @lain_base;
+    border-color: @lain_rose;
+}

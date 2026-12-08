@@ -1,0 +1,35 @@
+/* palette */
+
+:root {
+    --accent-bg-color: var(--lain-rose);
+    --accent-fg-color: var(--lain-base);
+    --accent-color: var(--lain-rose);
+    --destructive-bg-color: var(--lain-love);
+    --destructive-color: var(--lain-love);
+    --success-color: var(--lain-foam);
+    --warning-color: var(--lain-gold);
+    --error-color: var(--lain-love);
+    --window-bg-color: var(--lain-base);
+    --window-fg-color: var(--lain-text);
+    --view-bg-color: var(--lain-base);
+    --view-fg-color: var(--lain-text);
+    --headerbar-bg-color: var(--lain-surface);
+    --headerbar-fg-color: var(--lain-text);
+    --headerbar-backdrop-color: var(--lain-base);
+    --sidebar-bg-color: var(--lain-surface);
+    --sidebar-fg-color: var(--lain-subtle);
+    --secondary-sidebar-bg-color: var(--lain-surface);
+    --card-bg-color: var(--lain-surface);
+    --card-fg-color: var(--lain-text);
+    --dialog-bg-color: var(--lain-base);
+    --dialog-fg-color: var(--lain-text);
+    --popover-bg-color: var(--lain-surface);
+    --popover-fg-color: var(--lain-text);
+    --thumbnail-bg-color: var(--lain-surface);
+    --border-color: var(--lain-overlay);
+}
+
+entry,
+text {
+    caret-color: var(--lain-rose);
+}

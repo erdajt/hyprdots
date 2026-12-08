@@ -28,6 +28,7 @@ one switch changes:
 - the wallpaper, the one you last picked for that theme
 - neovim's default colorscheme, and firefox's theme where one exists (nord and rose pine use everforest's)
 - spotify and vesktop, with the ascii face and room in the theme's colors (see [apps](apps.md))
+- gtk apps like thunar and the file chooser, with the lain face behind thunar's files
 
 the choice is saved in `~/.config/hypr/.theme-state` and applied again when hyprland starts.
 
@@ -35,7 +36,9 @@ the choice is saved in `~/.config/hypr/.theme-state` and applied again when hypr
 
 `hypr/themes/palettes.json` holds sixteen colors per theme, in named roles: `base love pine gold foam iris rose text muted surface overlay highlight_med highlight_high iris_bright subtle text_bright`. the shell, the lock screen and the dynamic wallpapers all read it. `rose` is the theme's accent, the one its borders use. the greys run from dark to light, so anything drawn in roles looks right in every theme.
 
-`hypr/scripts/palette.py <theme>` rewrites `hypr/hyprlock/active.conf`, recolors the lock animation into `~/.cache/hyprdots/lock.pango`, and writes the spotify and vesktop themes when those apps are set up; the theme switcher runs it.
+`hypr/scripts/palette.py <theme>` rewrites `hypr/hyprlock/active.conf`, recolors the lock animation into `~/.cache/hyprdots/lock.pango`, writes `~/.config/gtk-3.0/gtk.css` and `~/.config/gtk-4.0/gtk.css`, and writes the spotify and vesktop themes when those apps are set up; the theme switcher runs it.
+
+gtk runs on adwaita dark with the palette laid over it, from `hypr/themes/apps/gtk3.css` and `gtk4.css`. a `gtk.css` you wrote yourself is left alone, with a warning. gtk reads it when an app starts, so open apps change on their next start.
 
 ## dynamic wallpapers
 

@@ -1,11 +1,12 @@
 #!/usr/bin/python3
-"""Recolor the lock screen, the ly login screen, spotify and vesktop for a theme from hypr/themes/palettes.json."""
+"""Recolor the lock screen, the ly login screen, gtk, spotify and vesktop for a theme from hypr/themes/palettes.json."""
 import argparse
 import base64
 import json
 import os
 from pathlib import Path
 import re
+import sys
 import zlib
 
 CONFIG = Path(__file__).resolve().parents[1]
@@ -20,6 +21,8 @@ LY_COLORS = Path(os.environ.get("LY_COLORS", "/etc/ly/lain/colors"))
 APPS = CONFIG / "themes/apps"
 SPICETIFY = Path(os.environ.get("SPICETIFY_THEME", Path.home() / ".config/spicetify/Themes/lain"))
 VESKTOP = Path(os.environ.get("VESKTOP_THEMES", Path.home() / ".config/vesktop/themes"))
+GTK = Path(os.environ.get("GTK_CONFIG", Path.home() / ".config"))
+GTK_MARK = "/* written by hypr/scripts/palette.py on every theme switch */\n"
 SPICE = {"text": "text", "subtext": "subtle", "main": "base", "main-elevated": "surface", "highlight": "overlay",
          "highlight-elevated": "highlight_med", "sidebar": "base", "player": "base", "card": "surface",
          "shadow": "base", "selected-row": "text", "button": "rose", "button-active": "rose",
@@ -85,6 +88,17 @@ def ly(theme):
     LY_COLORS.write_text(" ".join(palettes()[1][theme]) + "\n")
 
 
+def still(png):
+    """The first frame of an animated png, as a plain png."""
+    chunks, at = [png[:8]], 8
+    while at < len(png):
+        length = int.from_bytes(png[at:at + 4], "big")
+        if png[at + 4:at + 8] not in (b"acTL", b"fcTL", b"fdAT"):
+            chunks.append(png[at:at + 12 + length])
+        at += 12 + length
+    return b"".join(chunks)
+
+
 def spotify(theme):
     if not SPICETIFY.is_dir():
         return
@@ -108,12 +122,33 @@ def vesktop(theme):
     write(VESKTOP / "lain.css", (APPS / "vesktop.css").read_text().replace("/* palette */", "\n    ".join(variables)))
 
 
+def gtk(theme):
+    roles, themes = palettes()
+    colors = dict(zip(roles, themes[theme]))
+    versions = {
+        "gtk-3.0": "".join(f"@define-color lain_{role} #{value};\n" for role, value in colors.items()),
+        "gtk-4.0": ":root {\n" + "".join(f"    --lain-{role.replace('_', '-')}: #{value};\n" for role, value in colors.items()) + "}\n",
+    }
+    for folder, palette in versions.items():
+        css = GTK / folder / "gtk.css"
+        if css.exists() and not css.read_text().startswith(GTK_MARK):
+            print(f"palette.py: leaving {css} alone, it was not written by hyprdots", file=sys.stderr)
+            continue
+        template = (APPS / f"{folder.replace('-', '').replace('.0', '')}.css").read_text()
+        # gtk 3 drops images given by a relative url
+        face = (GTK / "gtk-3.0/lain/face.png").as_uri()
+        write(css, GTK_MARK + template.replace("/* palette */\n", palette).replace('url("lain/face.png")', f'url("{face}")'))
+    # gtk 3 does not load animated pngs, so it gets the first frame
+    write(GTK / "gtk-3.0/lain/face.png", still(recolor((APPS / "face.png").read_bytes(), themes[theme])))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("theme")
     theme = parser.parse_args().theme
     lock(theme)
     ly(theme)
+    gtk(theme)
     spotify(theme)
     vesktop(theme)
 

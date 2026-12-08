@@ -106,7 +106,7 @@ class AppTests(unittest.TestCase):
         self.spicetify = self.home / ".config/spicetify/Themes/lain"
         self.vesktop = self.home / ".config/vesktop/themes"
         self.env = dict(os.environ, HOME=str(self.home), LY_COLORS=str(self.home / "no-ly"))
-        for name in ("SPICETIFY_THEME", "VESKTOP_THEMES"):
+        for name in ("SPICETIFY_THEME", "VESKTOP_THEMES", "GTK_CONFIG"):
             self.env.pop(name, None)
 
     def switch(self, theme):
@@ -146,6 +146,29 @@ class AppTests(unittest.TestCase):
             data = re.search(rf"--lain-{name}: url\(data:image/png;base64,([A-Za-z0-9+/=]+)\);", css)[1]
             palette, _ = self.palette_of(base64.b64decode(data))
             self.assertEqual(bytes(palette).hex(), "".join(self.data["themes"]["nord"]))
+
+    def test_gtk_takes_the_theme_and_a_still_face(self):
+        self.switch("everforest")
+        colors = dict(zip(self.data["roles"], self.data["themes"]["everforest"]))
+        gtk3 = (self.home / ".config/gtk-3.0/gtk.css").read_text()
+        gtk4 = (self.home / ".config/gtk-4.0/gtk.css").read_text()
+        self.assertIn(f"@define-color lain_base #{colors['base']};", gtk3)
+        self.assertIn(f"--lain-rose: #{colors['rose']};", gtk4)
+        face = self.home / ".config/gtk-3.0/lain/face.png"
+        self.assertIn(f'url("{face.as_uri()}")', gtk3)
+        palette, frames = self.palette_of(face.read_bytes())
+        self.assertEqual((bytes(palette).hex(), frames), ("".join(self.data["themes"]["everforest"]), 1))
+        self.assertNotIn(b"acTL", face.read_bytes())
+
+    def test_gtk_css_of_your_own_is_left_alone(self):
+        mine = self.home / ".config/gtk-3.0/gtk.css"
+        mine.parent.mkdir(parents=True)
+        mine.write_text("window { color: red; }\n")
+        result = subprocess.run([sys.executable, self.home / ".config/hypr/scripts/palette.py", "nord"],
+                                env=self.env, capture_output=True, text=True, check=True)
+        self.assertEqual(mine.read_text(), "window { color: red; }\n")
+        self.assertIn("leaving", result.stderr)
+        self.assertTrue((self.home / ".config/gtk-4.0/gtk.css").exists())
 
 
 if __name__ == "__main__":

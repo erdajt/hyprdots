@@ -155,6 +155,17 @@ install_zsh() {
     [[ "$(getent passwd "$USER" | cut -d: -f7)" == */zsh ]] || run chsh -s /usr/bin/zsh
 }
 
+install_gtk() {
+    local settings="$CONFIG/gtk-3.0/settings.ini"
+    backup_once "$settings"
+    $DRY_RUN && { echo "+ set Adwaita dark in $settings"; return 0; }
+    mkdir -p "$(dirname -- "$settings")"
+    [[ -s "$settings" ]] || printf '[Settings]\n' > "$settings"
+    sed -i '/^gtk-theme-name=/d; /^gtk-application-prefer-dark-theme=/d' "$settings"
+    sed -i '/^\[Settings\]/a gtk-theme-name=Adwaita\ngtk-application-prefer-dark-theme=1' "$settings"
+    command -v gsettings > /dev/null && gsettings set org.gnome.desktop.interface color-scheme prefer-dark || true
+}
+
 install_spotify() {
     command -v spicetify > /dev/null || { echo "Skipping spotify: install spicetify-cli from the aur first" >&2; return 0; }
     [[ -x "$SPOTIFY/spotify" ]] || $DRY_RUN || { echo "Skipping spotify: open spotify-launcher once so it downloads spotify" >&2; return 0; }
@@ -227,6 +238,7 @@ main() {
         --exclude hyprlock/active.conf
     chosen hypr && [[ ! -e "$CONFIG/hypr/hyprlock/active.conf" ]] && run cp "$REPO/hypr/hyprlock/active.conf" "$CONFIG/hypr/hyprlock/"
     chosen hypr && copy "$REPO/systemd/user" "$CONFIG/systemd/user"
+    chosen hypr && install_gtk
     chosen waybar && copy "$REPO/waybar" "$CONFIG/waybar"
     chosen dunst && copy "$REPO/dunst" "$CONFIG/dunst"
     chosen terminals && copy "$REPO/ghostty" "$CONFIG/ghostty" && copy "$REPO/alacritty" "$CONFIG/alacritty"
