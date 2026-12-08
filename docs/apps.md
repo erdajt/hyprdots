@@ -19,6 +19,14 @@ spotify-launcher                       # once, so it downloads spotify, then clo
 
 spicetify themes the copy of spotify that `spotify-launcher` keeps in `~/.local/share/spotify-launcher/`, which you own. no `chmod` on `/opt/spotify`. vencord comes inside vesktop, so nothing patches the official discord client.
 
+## names and icons
+
+`applications/` overrides the two desktop entries in `~/.local/share/applications`, so the launcher shows vesktop as discord, with discord's icon, and spotify-launcher as spotify. the installer keeps a copy of discord's icon in `~/.local/share/icons` while the discord package is still there, so you can remove the official clients afterwards:
+
+```bash
+sudo pacman -Rns discord spotify
+```
+
 ## how it works
 
 `art/cells_apng.py` turns the shell's ascii animations into animated pngs whose palette entry n is role n of `hypr/themes/palettes.json`:

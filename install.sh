@@ -54,6 +54,7 @@ declare -A PACKAGES=(
     [spotify]="spotify-launcher"
 )
 SPOTIFY="$HOME/.local/share/spotify-launcher/install/usr/share/spotify"
+APPLICATIONS="$HOME/.local/share/applications"
 
 DRY_RUN=false
 declare -A CHOSEN=()
@@ -158,12 +159,19 @@ install_spotify() {
     command -v spicetify > /dev/null || { echo "Skipping spotify: install spicetify-cli from the aur first" >&2; return 0; }
     [[ -x "$SPOTIFY/spotify" ]] || $DRY_RUN || { echo "Skipping spotify: open spotify-launcher once so it downloads spotify" >&2; return 0; }
     copy "$REPO/spicetify" "$CONFIG/spicetify"
+    run install -Dm644 "$REPO/applications/spotify-launcher.desktop" "$APPLICATIONS/spotify-launcher.desktop"
     run spicetify config spotify_path "$SPOTIFY" current_theme lain color_scheme lain overwrite_assets 1 \
         check_spicetify_update 0 inject_theme_js 0
 }
 
 install_discord() {
+    local icon="$HOME/.local/share/icons/hicolor/256x256/apps/discord.png"
     run mkdir -p "$CONFIG/vesktop/themes" "$CONFIG/vesktop/settings"
+    run install -Dm644 "$REPO/applications/vesktop.desktop" "$APPLICATIONS/vesktop.desktop"
+    if [[ ! -e "$icon" && -e /usr/share/icons/hicolor/256x256/apps/discord.png ]]; then
+        run install -Dm644 /usr/share/icons/hicolor/256x256/apps/discord.png "$icon"
+    fi
+    [[ -e "$icon" ]] || $DRY_RUN || echo "No discord icon found, install the discord package once so its icon can be kept" >&2
     if [[ -e "$CONFIG/vesktop/settings/settings.json" ]]; then
         echo "Turn the theme on in vesktop: settings, themes, lain"
     else
