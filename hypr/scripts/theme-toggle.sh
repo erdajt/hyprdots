@@ -141,10 +141,11 @@ EOF
         done
     fi
 
-    if pgrep -x dunst >/dev/null; then
-        pkill -SIGUSR1 dunst 2>/dev/null || true
+    if pgrep -x dunst > /dev/null; then
+        dunstctl reload || printf 'Could not reload dunst\n' >&2
     else
-        dunst -conf "$DUNST_ACTIVE" >/dev/null 2>&1 &
+        systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE
+        systemctl --user start dunst.service || printf 'Could not start dunst\n' >&2
     fi
 
     notify-send "Theme switched" "$(theme_label "$theme")" >/dev/null 2>&1 || true
