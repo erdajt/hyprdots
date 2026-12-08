@@ -59,11 +59,12 @@ thunar takes the gtk theme from [themes](themes.md): the terminal's font and col
 - shows hidden files
 - pins `~/P9`, `~/P9/code`, its `go`, `js` and `rust`, and `~/.config` in the sidebar, the ones that exist
 - previews images instead of icons, once `tumbler` is installed
-- uses papirus dark icons, once `papirus-icon-theme` is installed
 
 ```bash
-sudo pacman -S --needed tumbler papirus-icon-theme
+sudo pacman -S --needed tumbler
 ```
+
+the icon theme stays a small one. gtk loads the whole theme before an app shows its window, and a big one like papirus adds 300 ms to every gtk app's start, the terminal included.
 
 ## brave
 
