@@ -25,6 +25,9 @@ SPICE = {"text": "text", "subtext": "subtle", "main": "base", "main-elevated": "
          "shadow": "base", "selected-row": "text", "button": "rose", "button-active": "rose",
          "button-disabled": "muted", "tab-active": "overlay", "notification": "pine", "notification-error": "love",
          "misc": "muted"}
+LIKED = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 48 48'><path fill='#{}' d='M12 21.35l-1.45-1.32"
+         "C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 "
+         "5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/></svg>\n")
 
 
 def palettes():
@@ -90,6 +93,7 @@ def spotify(theme):
     write(SPICETIFY / "color.ini", "[lain]\n" + "".join(f"{key} = {color[role]}\n" for key, role in SPICE.items()))
     for name in ("face", "room"):
         write(SPICETIFY / f"assets/lain/{name}.png", recolor((APPS / f"{name}.png").read_bytes(), themes[theme]))
+    write(SPICETIFY / "assets/lain/liked.svg", LIKED.format(color["rose"]))
 
 
 def vesktop(theme):

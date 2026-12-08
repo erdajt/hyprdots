@@ -44,6 +44,24 @@
     background-color: var(--lain-veil) !important;
 }
 
+[style*="--background-base"] {
+    --background-base: var(--spice-main) !important;
+    --background-highlight: var(--spice-highlight) !important;
+    --background-press: var(--spice-highlight-elevated) !important;
+}
+
+[style*="--lyrics-color"] {
+    --lyrics-color-background: var(--spice-main-elevated) !important;
+    --lyrics-color-active: var(--spice-text) !important;
+    --lyrics-color-passed: var(--spice-text) !important;
+    --lyrics-color-inactive: var(--spice-subtext) !important;
+}
+
+img[src*="liked-songs"] {
+    content: url("lain/liked.svg");
+    background: var(--spice-highlight);
+}
+
 #main-view h1,
 #main-view h2 {
     font-family: var(--lain-mono);
