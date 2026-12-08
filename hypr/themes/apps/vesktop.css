@@ -7,7 +7,7 @@
 
 :root {
     /* palette */
-    --lain-veil: color-mix(in srgb, var(--lain-base) 90%, transparent);
+    --lain-veil: color-mix(in srgb, var(--lain-base) 85%, transparent);
     --lain-mono: "CaskaydiaCove Nerd Font", monospace;
 }
 
@@ -67,15 +67,58 @@
     --font-display: var(--lain-mono);
 }
 
-/* the top strip draws the face like the bar does, the chat sits over the room */
-[class^="base_"] > [class^="bar_"] {
-    background: linear-gradient(var(--lain-veil), var(--lain-veil)), var(--lain-face) center / 100% auto;
-    border-bottom: 1px solid var(--lain-overlay);
+/* one face behind the whole window, the title bar and the chat are windows onto it */
+[class^="base_"] {
+    background: linear-gradient(var(--lain-veil), var(--lain-veil)), var(--lain-face) center / cover;
 }
 
-[class^="chat_"] {
+[class^="base_"] > [class^="bar_"],
+[class^="chat_"],
+[class^="chat_"] > section[class^="title_"] {
     --background-gradient-chat: transparent;
-    background: linear-gradient(var(--lain-veil), var(--lain-veil)), var(--lain-room) center / cover;
+    background: transparent;
+}
+
+/* the message box is a prompt */
+[class^="channelTextArea_"],
+[class^="channelTextArea_"] [class*="themedBackground_"] {
+    background: color-mix(in srgb, var(--lain-surface) 90%, transparent);
+    border-radius: 0;
+}
+
+[class^="channelTextArea_"] {
+    border: 1px solid var(--lain-highlight-med);
+}
+
+[class^="channelTextArea_"]:focus-within {
+    border-color: var(--lain-rose);
+}
+
+[class^="channelTextArea_"] [class*="slateTextArea_"] {
+    padding-inline-start: 16px;
+    font-family: var(--lain-mono);
+    caret-color: var(--lain-rose);
+}
+
+[class^="channelTextArea_"] [class*="textArea_"] {
+    position: relative;
+}
+
+[class^="channelTextArea_"] [class*="textArea_"]::before {
+    content: ">";
+    position: absolute;
+    inset-inline-start: 0;
+    top: 50%;
+    translate: 0 -50%;
+    color: var(--lain-rose);
+    font-family: var(--lain-mono);
+}
+
+[class*="searchBar_"] {
+    background: color-mix(in srgb, var(--lain-surface) 90%, transparent);
+    border: 1px solid var(--lain-highlight-med);
+    border-radius: 0;
+    font-family: var(--lain-mono);
 }
 
 ::selection {
