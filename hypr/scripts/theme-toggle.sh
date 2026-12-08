@@ -93,7 +93,7 @@ pick_wallpaper() {
 }
 
 apply_theme() {
-    local theme="$1" profile_dir firefox_pref wp
+    local theme="$1" firefox_pref wp clients
 
     [[ -n "${TERMINAL_THEME[$theme]:-}" ]] || { printf 'Unknown theme: %s\n' "$theme" >&2; return 1; }
     [[ -f "${TERMINAL_THEME[$theme]}" ]] || { printf 'Missing terminal theme: %s\n' "${TERMINAL_THEME[$theme]}" >&2; return 1; }
@@ -112,7 +112,8 @@ apply_theme() {
         spicetify refresh -n -q || printf 'Could not refresh the spotify theme, run spicetify backup apply\n' >&2
     fi
     # gtk reads its css once, so an idle thunar daemon would keep the old colors
-    if pgrep -x Thunar > /dev/null && ! hyprctl clients | grep -q '^\s*class: thunar$'; then
+    # read the whole list first: grep -q on a pipe hangs up on hyprctl early, and the failed pipe reads as no window
+    if pgrep -x Thunar > /dev/null && clients="$(hyprctl clients)" && ! grep -q '^\s*class: thunar$' <<< "$clients"; then
         thunar --quit || printf 'Could not restart thunar for the new theme\n' >&2
     fi
 
