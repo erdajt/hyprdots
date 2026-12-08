@@ -24,7 +24,9 @@ RETRY_SECONDS = 10
 
 def line(status):
     state = status.get("state", "")
-    location = (status.get("details") or {}).get("location") or {}
+    details = status.get("details")
+    # while disconnecting the details are a word, what mullvad does next, not an object
+    location = (details.get("location") if isinstance(details, dict) else None) or {}
     if state == "connected":
         place = location.get("city") or location.get("country") or "on"
         return {"text": f"{SHIELD} {place.lower()}", "class": "connected",
@@ -68,10 +70,11 @@ def die_with_parent():
 
 
 def publish(raw, waybar):
+    # nothing restarts the listener, so a status it cannot read must not end it
     try:
         text = json.dumps(line(json.loads(raw)), ensure_ascii=False)
-    except json.JSONDecodeError:
-        print(f"Could not read the mullvad status: {raw.decode(errors='replace').strip()}", file=sys.stderr)
+    except (ValueError, AttributeError, TypeError) as error:
+        print(f"Could not read the mullvad status {raw.decode(errors='replace').strip()}: {error}", file=sys.stderr)
         return
     scratch = STATE.with_name(STATE.name + ".new")
     scratch.write_text(text + "\n")

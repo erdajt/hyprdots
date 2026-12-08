@@ -113,13 +113,18 @@ class VpnTests(unittest.TestCase):
     def test_connecting(self):
         self.assertEqual(waybar_vpn.line({"state": "connecting", "details": None})["class"], "connecting")
 
+    def test_disconnecting_carries_a_word_for_details(self):
+        self.assertEqual(waybar_vpn.line({"state": "disconnecting", "details": "nothing"})["class"], "connecting")
+
 
 class StreamTests(unittest.TestCase):
     def test_two_modules_share_one_listener_that_ends_with_the_bar(self):
         with tempfile.TemporaryDirectory(prefix="hyprdots-test-") as temp:
             root = Path(temp)
             pids = root / "pids"
-            (root / "mullvad").write_text(f'#!/bin/sh\necho $$ >> "{pids}"\necho \'{{"state":"disconnected"}}\'\nexec sleep 60\n')
+            # the first two lines are ones the listener cannot read; it has to get past them
+            (root / "mullvad").write_text(f'#!/bin/sh\necho $$ >> "{pids}"\necho nonsense\necho \'["a list"]\'\n'
+                                          'echo \'{"state":"disconnected"}\'\nexec sleep 60\n')
             # stands in for waybar: runs the module for two screens, and again when the listener signals
             (root / "bar").write_text(f"""#!/bin/bash
 trap 'told=1' RTMIN+9
