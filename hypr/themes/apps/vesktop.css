@@ -75,7 +75,8 @@
 }
 
 /* one face behind the whole window, the title bar and the chat are windows onto it */
-[class^="base_"] {
+/* only the app's own base, the one holding the title bar: autocomplete rows are called base_ too */
+[class^="base_"]:has(> [class^="bar_"]) {
     background: linear-gradient(var(--lain-veil), var(--lain-veil)), var(--lain-face) center / cover;
 }
 
@@ -128,20 +129,17 @@
     border-color: var(--lain-highlight-med);
 }
 
+/* the same face again, pinned to the window so it lines up with the one behind: one picture, no second image */
 [class^="autocomplete_"] {
+    background: linear-gradient(color-mix(in srgb, var(--lain-surface) 92%, transparent), color-mix(in srgb, var(--lain-surface) 92%, transparent)),
+        var(--lain-face) center / cover fixed;
     border: 1px solid var(--lain-highlight-med);
     border-bottom: none;
     border-radius: 0;
 }
 
-/* messages read like the terminal: heavy and slanted. emphasis stands upright so it still shows */
 [class*="messageContent_"] {
     font-weight: 600;
-    font-style: italic;
-}
-
-[class*="messageContent_"] em {
-    font-style: normal;
 }
 
 /* names are bold, except the ones wearing a display name font of their own */
