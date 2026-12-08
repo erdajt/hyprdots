@@ -32,6 +32,8 @@ $ ./install.sh --list
   vpn            dashboard widget: mullvad with the globe
   apps           dashboard widget: most used apps
   switches       dashboard widget: focus silences notifications, keep on stops the idle lock
+  spotify        spotify through spotify-launcher, themed by spicetify (needs spicetify-cli from the aur) (off by default)
+  discord        the lain theme for vesktop (needs vesktop-bin from the aur) (off by default)
   grub           the lain grub theme
   ly             the lain login screen, enabled as the display manager
   network        r8125 driver selection for a realtek rtl8125d (only for that card) (off by default)
@@ -51,18 +53,19 @@ examples:
 ```bash
 ./install.sh --without github,vpn          # dashboard without the github and mullvad widgets
 ./install.sh --with luks,dual-boot         # everything, plus the luks screen and a windows entry
+./install.sh --only spotify,discord        # just the spotify and vesktop themes
 ./install.sh --only shell,clock,apps       # just the shell, with two widgets
 ```
 
 ## what it does
 
-1. one `sudo pacman -Syu --needed` with the packages of the chosen components. every package is in the official repos, no aur helper.
+1. one `sudo pacman -Syu --needed` with the packages of the chosen components. every package is in the official repos, no aur helper. the two that are not, `spicetify-cli` and `vesktop-bin`, you install yourself; see [apps](apps.md).
 2. copies each config into `~/.config`. the first time it finds something already there it copies it to `~/.local/state/hyprdots/backup/` and never overwrites that backup.
 3. keeps your state: `hypr/.theme-state`, `hypr/.wallpaper-state` and the lock screen colors are not replaced.
 4. copies `quickshell/` without the widgets you left out, so they are not installed at all. it stages the copy and swaps it in, because a running shell reloads on every file change.
 5. enables `mullvad-daemon` for the vpn widget and `ly@tty2` for the login screen.
 6. runs the boot scripts you chose. grub is skipped when `/etc/default/grub` is missing, the luks screen refuses to install without an `encrypt` hook.
-7. recolors the lock screen for the saved theme. the full theme applies when hyprland starts.
+7. recolors the lock screen, spotify and vesktop for the saved theme, then applies spicetify. the full theme applies when hyprland starts.
 
 ## after installing
 

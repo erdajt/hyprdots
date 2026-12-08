@@ -8,8 +8,8 @@ STATE="${XDG_STATE_HOME:-$HOME/.local/state}/hyprdots"
 BACKUP="$STATE/backup"
 
 COMPONENTS=(packages hypr waybar dunst terminals fonts wallpapers zsh nvim shell
-    clock github notifications vpn apps switches grub ly network luks dual-boot)
-OFF_BY_DEFAULT=(network luks dual-boot)
+    clock github notifications vpn apps switches spotify discord grub ly network luks dual-boot)
+OFF_BY_DEFAULT=(spotify discord network luks dual-boot)
 WIDGETS=(clock github notifications vpn apps switches)
 
 declare -A DESCRIBE=(
@@ -29,6 +29,8 @@ declare -A DESCRIBE=(
     [vpn]="dashboard widget: mullvad with the globe"
     [apps]="dashboard widget: most used apps"
     [switches]="dashboard widget: focus silences notifications, keep on stops the idle lock"
+    [spotify]="spotify through spotify-launcher, themed by spicetify (needs spicetify-cli from the aur)"
+    [discord]="the lain theme for vesktop (needs vesktop-bin from the aur)"
     [grub]="the lain grub theme"
     [ly]="the lain login screen, enabled as the display manager"
     [network]="r8125 driver selection for a realtek rtl8125d (only for that card)"
@@ -49,7 +51,9 @@ declare -A PACKAGES=(
     [github]="github-cli"
     [vpn]="mullvad-vpn"
     [ly]="ly"
+    [spotify]="spotify-launcher"
 )
+SPOTIFY="$HOME/.local/share/spotify-launcher/install/usr/share/spotify"
 
 DRY_RUN=false
 declare -A CHOSEN=()
@@ -150,6 +154,23 @@ install_zsh() {
     [[ "$(getent passwd "$USER" | cut -d: -f7)" == */zsh ]] || run chsh -s /usr/bin/zsh
 }
 
+install_spotify() {
+    command -v spicetify > /dev/null || { echo "Skipping spotify: install spicetify-cli from the aur first" >&2; return 0; }
+    [[ -x "$SPOTIFY/spotify" ]] || $DRY_RUN || { echo "Skipping spotify: open spotify-launcher once so it downloads spotify" >&2; return 0; }
+    copy "$REPO/spicetify" "$CONFIG/spicetify"
+    run spicetify config spotify_path "$SPOTIFY" current_theme lain color_scheme lain overwrite_assets 1 \
+        check_spicetify_update 0 inject_theme_js 0
+}
+
+install_discord() {
+    run mkdir -p "$CONFIG/vesktop/themes" "$CONFIG/vesktop/settings"
+    if [[ -e "$CONFIG/vesktop/settings/settings.json" ]]; then
+        echo "Turn the theme on in vesktop: settings, themes, lain"
+    else
+        $DRY_RUN || printf '{\n    "enabledThemes": ["lain.css"]\n}\n' > "$CONFIG/vesktop/settings/settings.json"
+    fi
+}
+
 install_boot() {
     if chosen grub; then
         if [[ -f /etc/default/grub ]]; then run "$REPO/boot/grub-theme.sh"; else echo "Skipping grub: /etc/default/grub is missing" >&2; fi
@@ -207,11 +228,20 @@ main() {
     chosen nvim && install_nvim
     chosen shell && install_shell
     chosen vpn && run sudo systemctl enable --now mullvad-daemon.service
+    chosen spotify && install_spotify
+    chosen discord && install_discord
     install_boot
     if chosen hypr; then
         [[ -s "$CONFIG/hypr/.theme-state" ]] || $DRY_RUN || echo rose-pine > "$CONFIG/hypr/.theme-state"
-        run "$CONFIG/hypr/scripts/palette.py" "$(cat "$CONFIG/hypr/.theme-state" 2>/dev/null || echo rose-pine)"
     fi
+    if chosen hypr || chosen spotify || chosen discord; then
+        if [[ -x "$CONFIG/hypr/scripts/palette.py" ]] || chosen hypr; then
+            run "$CONFIG/hypr/scripts/palette.py" "$(cat "$CONFIG/hypr/.theme-state" 2>/dev/null || echo rose-pine)"
+        else
+            echo "The spotify and discord themes are written by the hypr component, install it too" >&2
+        fi
+    fi
+    chosen spotify && [[ -d "$CONFIG/spicetify/Themes/lain" ]] && run spicetify backup apply -n
     echo "Done. Log in to Hyprland; anything you had before is in $BACKUP."
     chosen github && ! gh auth status > /dev/null 2>&1 && echo "The github widget needs: gh auth login"
     chosen vpn && echo "The vpn widget needs a mullvad account: mullvad account login"
