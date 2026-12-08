@@ -42,10 +42,13 @@ terminal_main() {
             # Switching TERMINAL also picks up the current desktop palette.
             if [[ -f "$CONFIG_ROOT/hypr/.theme-state" ]]; then
                 read -r theme < "$CONFIG_ROOT/hypr/.theme-state" || true
-                [[ -z "$theme" ]] || apply_terminal_theme "$theme"
+                # nothing to copy or reload when the palette is already the active one
+                [[ -z "$theme" ]] || cmp -s "$TERMINAL_THEMES/$theme.$TERMINAL_THEME_EXTENSION" "$TERMINAL_ACTIVE" \
+                    || apply_terminal_theme "$theme"
             fi
             case "$TERMINAL" in
-                ghostty) exec ghostty --config-default-files=false --config-file="$TERMINAL_CONFIG" ;;
+                # one process holds every window, so only the first one pays ghostty's half second of startup
+                ghostty) exec ghostty --gtk-single-instance=true --config-default-files=false --config-file="$TERMINAL_CONFIG" ;;
                 alacritty) exec alacritty --config-file "$TERMINAL_CONFIG" ;;
             esac
             ;;

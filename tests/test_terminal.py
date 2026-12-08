@@ -84,11 +84,24 @@ sys.exit(1 if name == "pgrep" else 0)
             (self.config / "hypr/.theme-state").write_text("nord\n")
             self.run_script("terminal.sh")
             calls = [json.loads(line) for line in self.log.read_text().splitlines()]
-            expected = (["ghostty", "--config-default-files=false", f"--config-file={directory}/config.ghostty"] if terminal == "ghostty"
+            expected = (["ghostty", "--gtk-single-instance=true", "--config-default-files=false", f"--config-file={directory}/config.ghostty"]
+                        if terminal == "ghostty"
                         else ["alacritty", "--config-file", f"{directory}/alacritty.toml"])
             self.assertIn(expected, calls)
             self.assertEqual((directory / "themes" / f"active.{extension}").read_bytes(),
                              (directory / "themes" / f"nord.{extension}").read_bytes())
+
+    def test_launch_reloads_nothing_when_the_theme_is_already_active(self):
+        directory, _ = self.select("ghostty")
+        (self.config / "hypr/.theme-state").write_text("nord\n")
+        self.run_script("terminal.sh")
+        self.log.write_text("")
+        self.run_script("terminal.sh")
+        calls = [json.loads(line) for line in self.log.read_text().splitlines()]
+        self.assertEqual([call[0] for call in calls], ["ghostty"])
+        (self.config / "hypr/.theme-state").write_text("dracula\n")
+        self.run_script("terminal.sh")
+        self.assertEqual((directory / "themes/active.conf").read_bytes(), (directory / "themes/dracula.conf").read_bytes())
 
     def test_invalid_selection_does_not_modify_active_theme(self):
         self.select("ghostty")

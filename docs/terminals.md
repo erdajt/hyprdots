@@ -8,6 +8,8 @@ TERMINAL=ghostty    # or alacritty
 
 super + q opens it. the launcher script reads the file every time, so a change needs no reload.
 
+every ghostty window lives in one process: the first one takes ghostty's half second to start, each one after it about a tenth. closing the last window ends the process. the price is that a crash takes every terminal with it.
+
 | terminal | config | themes |
 | --- | --- | --- |
 | ghostty | `~/.config/ghostty/config.ghostty` | `~/.config/ghostty/themes/*.conf` |
