@@ -50,9 +50,9 @@
     },
 
     "custom/vpn": {
-        "exec": "~/.config/hypr/scripts/waybar-vpn.py",
+        "exec": "exec ~/.config/hypr/scripts/waybar-vpn.py",
         "return-type": "json",
-        "restart-interval": 10,
+        "signal": 9,
         "on-click": "~/.config/hypr/scripts/waybar-vpn.py --toggle",
         "on-click-right": "hyprctl eval 'hl.dispatch(hl.dsp.global(\"quickshell:dashboard\"))'"
     },

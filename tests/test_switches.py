@@ -2,7 +2,6 @@
 import importlib.util
 import json
 import os
-import signal
 import time
 from pathlib import Path
 import subprocess
@@ -116,23 +115,39 @@ class VpnTests(unittest.TestCase):
 
 
 class StreamTests(unittest.TestCase):
-    def test_mullvad_stream_ends_with_the_script(self):
+    def test_two_modules_share_one_listener_that_ends_with_the_bar(self):
         with tempfile.TemporaryDirectory(prefix="hyprdots-test-") as temp:
             root = Path(temp)
-            pid_file = root / "pid"
-            (root / "mullvad").write_text(f'#!/bin/sh\necho $$ > "{pid_file}"\necho \'{{"state":"disconnected"}}\'\nexec sleep 60\n')
-            (root / "mullvad").chmod(0o755)
-            env = {**os.environ, "PATH": f"{root}:/usr/bin:/bin"}
-            script = subprocess.Popen([ROOT / "hypr/scripts/waybar-vpn.py"], env=env, stdout=subprocess.PIPE, text=True)
-            self.assertIn("exposed", script.stdout.readline())
-            stream = int(pid_file.read_text())
-            script.send_signal(signal.SIGTERM)
-            script.wait()
+            pids = root / "pids"
+            (root / "mullvad").write_text(f'#!/bin/sh\necho $$ >> "{pids}"\necho \'{{"state":"disconnected"}}\'\nexec sleep 60\n')
+            # stands in for waybar: runs the module for two screens, and again when the listener signals
+            (root / "bar").write_text(f"""#!/bin/bash
+trap 'told=1' RTMIN+9
+"{ROOT}/hypr/scripts/waybar-vpn.py"
+"{ROOT}/hypr/scripts/waybar-vpn.py"
+until [[ -n "$told" ]]; do sleep 0.05; done
+"{ROOT}/hypr/scripts/waybar-vpn.py"
+read
+""")
+            for name in ("mullvad", "bar"):
+                (root / name).chmod(0o755)
+            env = {**os.environ, "PATH": f"{root}:/usr/bin:/bin", "XDG_RUNTIME_DIR": str(root)}
+            bar = subprocess.Popen([root / "bar"], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+            self.addCleanup(bar.stdout.close)
+            self.addCleanup(bar.kill)
+            self.assertEqual(json.loads(bar.stdout.readline())["text"], "")
+            # the second screen's module shows nothing or the state, depending on how fast the listener was
+            bar.stdout.readline()
+            self.assertIn("exposed", bar.stdout.readline())
+            streams = pids.read_text().split()
+            self.assertEqual(len(streams), 1)
+            bar.stdin.close()
+            bar.wait()
             for _ in range(50):
-                if not Path(f"/proc/{stream}").exists():
+                if not Path(f"/proc/{streams[0]}").exists():
                     break
                 time.sleep(0.05)
-            self.assertFalse(Path(f"/proc/{stream}").exists())
+            self.assertFalse(Path(f"/proc/{streams[0]}").exists())
 
 
 if __name__ == "__main__":
