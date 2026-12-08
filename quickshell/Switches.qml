@@ -4,11 +4,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The switches hypr/scripts/switches.sh sets: focus, keep on and game. It touches a file on every change, so nothing here polls.
+// The switches hypr/scripts/switches.sh sets: focus, keep on and game. It writes all three to a file on every change, so nothing here polls.
 Singleton {
     id: switches
 
-    readonly property string run: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+    readonly property string file: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/hyprdots-switches"
     readonly property string script: Quickshell.env("HOME") + "/.config/hypr/scripts/switches.sh"
     property bool focus: false
     property bool keepOn: false
@@ -19,32 +19,26 @@ Singleton {
     }
 
     Process {
-        id: state
-        command: ["sh", "-c", "for name in focus keep-on game; do \"$0\" \"$name\"; done", switches.script]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const on = text.trim().split("\n").map(line => JSON.parse(line).class === "on");
-                    [switches.focus, switches.keepOn, switches.game] = on;
-                } catch (error) {
-                    console.warn("Could not read the switches:", error);
-                }
-            }
-        }
-    }
-
-    Process {
         running: true
-        command: ["touch", switches.run + "/hyprdots-switches"]
-        onExited: {
-            changed.path = switches.run + "/hyprdots-switches";
-            state.running = true;
-        }
+        command: [switches.script, "sync"]
+        onExited: state.path = switches.file
     }
 
     FileView {
-        id: changed
+        id: state
         watchChanges: true
-        onFileChanged: state.running = true
+        onFileChanged: reload()
+        onLoaded: {
+            const words = text().trim();
+            // the script empties the file a moment before it writes, and the write is reported too
+            if (words === "")
+                return;
+            const on = words.split(" ");
+            if (on.length !== 3 || on.some(word => word !== "on" && word !== "off")) {
+                console.warn("Could not read the switches:", words);
+                return;
+            }
+            [switches.focus, switches.keepOn, switches.game] = on.map(word => word === "on");
+        }
     }
 }

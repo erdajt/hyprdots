@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Focus (dunst paused), keep on (no idle lock) and game (nothing animates), for waybar and the dashboard.
-# Setting one tells both, so neither polls.
+# Setting one signals waybar and writes all three to a file the dashboard watches, so neither polls.
 set -euo pipefail
 
 RUN="${XDG_RUNTIME_DIR:-/run/user/$UID}"
@@ -15,7 +15,7 @@ MOON=$'\U000F0594'
 PAD=$'\U000F0297'
 
 usage() {
-    echo "usage: switches.sh focus|keep-on|game [on|off|toggle]" >&2
+    echo "usage: switches.sh focus|keep-on|game [on|off|toggle], or switches.sh sync" >&2
     exit 2
 }
 
@@ -29,6 +29,14 @@ is_on() {
         keep-on) [[ -e "$KEEP_ON" ]] ;;
         game) [[ -e "$GAME" ]] ;;
     esac
+}
+
+state() {
+    is_on "$1" && echo on || echo off
+}
+
+sync() {
+    printf '%s %s %s\n' "$(state focus)" "$(state keep-on)" "$(state game)" > "$CHANGED"
 }
 
 # hyprland reads the flag from game.lua when it reloads, the shell from the changed file, vesktop from its theme
@@ -65,10 +73,11 @@ set_switch() {
         game:off) rm -f "$GAME"; apply_game ;;
         *) usage ;;
     esac
-    touch "$CHANGED"
+    sync
     pkill -RTMIN+8 -x waybar || true
 }
 
+[[ "$*" != sync ]] || { sync; exit; }
 [[ "${1:-}" == focus || "${1:-}" == keep-on || "${1:-}" == game ]] || usage
 case "$#" in
     1) show "$1" ;;

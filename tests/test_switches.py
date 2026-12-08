@@ -80,7 +80,16 @@ esac
     def test_setting_tells_waybar_and_the_dashboard(self):
         self.run_script("keep-on", "on")
         self.assertIn("-RTMIN+8 -x waybar", self.signals.read_text())
-        self.assertTrue((self.root / "hyprdots-switches").exists())
+        self.assertEqual((self.root / "hyprdots-switches").read_text(), "off on off\n")
+        self.run_script("focus", "on")
+        self.run_script("keep-on", "off")
+        self.assertEqual((self.root / "hyprdots-switches").read_text(), "on off off\n")
+
+    def test_sync_writes_the_state_without_a_signal(self):
+        (self.root / "hyprdots-game").touch()
+        self.run_script("sync")
+        self.assertEqual((self.root / "hyprdots-switches").read_text(), "off off on\n")
+        self.assertFalse(self.signals.exists())
 
     def test_showing_changes_nothing(self):
         self.run_script("focus")
@@ -88,7 +97,7 @@ esac
         self.assertFalse((self.root / "hyprdots-switches").exists())
 
     def test_rejects_unknown_commands(self):
-        for command in (["nope"], ["focus", "maybe"], ["focus", "on", "now"], ["game", "maybe"]):
+        for command in (["nope"], ["focus", "maybe"], ["focus", "on", "now"], ["game", "maybe"], ["sync", "on"]):
             result = subprocess.run([SCRIPT, *command], env=self.env, capture_output=True)
             self.assertEqual(result.returncode, 2, command)
 
