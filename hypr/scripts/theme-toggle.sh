@@ -111,6 +111,10 @@ apply_theme() {
     if command -v spicetify > /dev/null && [[ -d "$HOME/.config/spicetify/Themes/lain" ]]; then
         spicetify refresh -n -q || printf 'Could not refresh the spotify theme, run spicetify backup apply\n' >&2
     fi
+    # gtk reads its css once, so an idle thunar daemon would keep the old colors
+    if pgrep -x Thunar > /dev/null && ! hyprctl clients | grep -q '^\s*class: thunar$'; then
+        thunar --quit || printf 'Could not restart thunar for the new theme\n' >&2
+    fi
 
     echo "$theme" > "$STATE_FILE"
     mkdir -p "$(dirname "$NVIM_THEME_FILE")"
