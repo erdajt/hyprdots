@@ -164,6 +164,16 @@ install_gtk() {
     sed -i '/^gtk-theme-name=/d; /^gtk-application-prefer-dark-theme=/d' "$settings"
     sed -i '/^\[Settings\]/a gtk-theme-name=Adwaita\ngtk-application-prefer-dark-theme=1' "$settings"
     command -v gsettings > /dev/null && gsettings set org.gnome.desktop.interface color-scheme prefer-dark || true
+    [[ -d /usr/share/icons/Papirus-Dark ]] && sed -i 's/^gtk-icon-theme-name=.*/gtk-icon-theme-name=Papirus-Dark/' "$settings"
+    local bookmarks="$CONFIG/gtk-3.0/bookmarks" dir
+    for dir in P9 P9/code P9/code/go P9/code/js P9/code/rust .config; do
+        [[ -d "$HOME/$dir" ]] && ! grep -qx "file://$HOME/$dir" "$bookmarks" 2>/dev/null && echo "file://$HOME/$dir" >> "$bookmarks"
+    done
+    if command -v xfconf-query > /dev/null; then
+        xfconf-query -c thunar -p /last-show-hidden -n -t bool -s true
+        xfconf-query -c thunar -p /misc-thumbnail-mode -n -t string -s THUNAR_THUMBNAIL_MODE_ALWAYS
+    fi
+    return 0
 }
 
 install_spotify() {

@@ -88,17 +88,6 @@ def ly(theme):
     LY_COLORS.write_text(" ".join(palettes()[1][theme]) + "\n")
 
 
-def still(png):
-    """The first frame of an animated png, as a plain png."""
-    chunks, at = [png[:8]], 8
-    while at < len(png):
-        length = int.from_bytes(png[at:at + 4], "big")
-        if png[at + 4:at + 8] not in (b"acTL", b"fcTL", b"fdAT"):
-            chunks.append(png[at:at + 12 + length])
-        at += 12 + length
-    return b"".join(chunks)
-
-
 def spotify(theme):
     if not SPICETIFY.is_dir():
         return
@@ -122,9 +111,20 @@ def vesktop(theme):
     write(VESKTOP / "lain.css", (APPS / "vesktop.css").read_text().replace("/* palette */", "\n    ".join(variables)))
 
 
+def terminal(theme, colors):
+    """The background and foreground of the terminal theme, so gtk windows look like the terminal."""
+    for path in (CONFIG.parent / f"ghostty/themes/{theme}.conf", CONFIG.parent / f"alacritty/themes/{theme}.toml"):
+        if path.exists():
+            text = path.read_text()
+            found = [re.search(rf'^{key} = "?#([0-9a-fA-F]{{6}})', text, re.M) for key in ("background", "foreground")]
+            return tuple(match[1].lower() if match else colors[role] for match, role in zip(found, ("base", "text")))
+    return colors["base"], colors["text"]
+
+
 def gtk(theme):
     roles, themes = palettes()
     colors = dict(zip(roles, themes[theme]))
+    colors["term_bg"], colors["term_fg"] = terminal(theme, colors)
     versions = {
         "gtk-3.0": "".join(f"@define-color lain_{role} #{value};\n" for role, value in colors.items()),
         "gtk-4.0": ":root {\n" + "".join(f"    --lain-{role.replace('_', '-')}: #{value};\n" for role, value in colors.items()) + "}\n",
@@ -135,11 +135,7 @@ def gtk(theme):
             print(f"palette.py: leaving {css} alone, it was not written by hyprdots", file=sys.stderr)
             continue
         template = (APPS / f"{folder.replace('-', '').replace('.0', '')}.css").read_text()
-        # gtk 3 drops images given by a relative url
-        face = (GTK / "gtk-3.0/lain/face.png").as_uri()
-        write(css, GTK_MARK + template.replace("/* palette */\n", palette).replace('url("lain/face.png")', f'url("{face}")'))
-    # gtk 3 does not load animated pngs, so it gets the first frame
-    write(GTK / "gtk-3.0/lain/face.png", still(recolor((APPS / "face.png").read_bytes(), themes[theme])))
+        write(css, GTK_MARK + template.replace("/* palette */\n", palette))
 
 
 def main():

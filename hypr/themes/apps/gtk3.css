@@ -1,9 +1,9 @@
 /* palette */
 
-@define-color theme_bg_color @lain_base;
-@define-color theme_fg_color @lain_text;
-@define-color theme_base_color @lain_base;
-@define-color theme_text_color @lain_text;
+@define-color theme_bg_color @lain_term_bg;
+@define-color theme_fg_color @lain_term_fg;
+@define-color theme_base_color @lain_term_bg;
+@define-color theme_text_color @lain_term_fg;
 @define-color theme_selected_bg_color @lain_highlight_med;
 @define-color theme_selected_fg_color @lain_text_bright;
 @define-color insensitive_bg_color @lain_surface;
@@ -21,8 +21,33 @@ popover,
 menu,
 .menu,
 .context-menu {
-    background-color: @lain_base;
-    color: @lain_text;
+    background-color: @lain_term_bg;
+    color: @lain_term_fg;
+}
+
+/* thunar is a terminal window: the terminal's font and colors, 90% opaque */
+window.thunar {
+    background-color: alpha(@lain_term_bg, 0.9);
+    font-family: "CaskaydiaCove Nerd Font";
+    font-weight: 600;
+    font-style: italic;
+}
+
+.thunar menubar,
+.thunar toolbar,
+.thunar statusbar,
+.thunar scrolledwindow,
+.thunar .sidebar,
+.thunar placessidebar list,
+.thunar .sidebar row:not(:selected) {
+    background: transparent;
+    box-shadow: none;
+}
+
+.thunar .view:selected,
+.thunar .view:selected:focus {
+    background-color: @lain_overlay;
+    color: @lain_rose;
 }
 
 headerbar,
@@ -42,19 +67,12 @@ headerbar:backdrop,
     background: @lain_base;
 }
 
-/* file views sit over the lain face, like the shell's pickers */
 .view,
 iconview,
 treeview,
 textview text {
     background-color: transparent;
-    color: @lain_text;
-}
-
-.thunar scrolledwindow {
-    background-image: linear-gradient(alpha(@lain_base, 0.88), alpha(@lain_base, 0.88)), url("lain/face.png");
-    background-size: cover;
-    background-position: center;
+    color: @lain_term_fg;
 }
 
 notebook,

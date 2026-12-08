@@ -147,18 +147,21 @@ class AppTests(unittest.TestCase):
             palette, _ = self.palette_of(base64.b64decode(data))
             self.assertEqual(bytes(palette).hex(), "".join(self.data["themes"]["nord"]))
 
-    def test_gtk_takes_the_theme_and_a_still_face(self):
+    def test_gtk_takes_the_theme_and_the_terminal_colors(self):
         self.switch("everforest")
         colors = dict(zip(self.data["roles"], self.data["themes"]["everforest"]))
         gtk3 = (self.home / ".config/gtk-3.0/gtk.css").read_text()
         gtk4 = (self.home / ".config/gtk-4.0/gtk.css").read_text()
         self.assertIn(f"@define-color lain_base #{colors['base']};", gtk3)
         self.assertIn(f"--lain-rose: #{colors['rose']};", gtk4)
-        face = self.home / ".config/gtk-3.0/lain/face.png"
-        self.assertIn(f'url("{face.as_uri()}")', gtk3)
-        palette, frames = self.palette_of(face.read_bytes())
-        self.assertEqual((bytes(palette).hex(), frames), ("".join(self.data["themes"]["everforest"]), 1))
-        self.assertNotIn(b"acTL", face.read_bytes())
+        self.assertIn("@define-color lain_term_bg #", gtk3)
+        terminal = self.home / ".config/ghostty/themes/everforest.conf"
+        terminal.parent.mkdir(parents=True)
+        terminal.write_text("background = #010203\nforeground = #a0b0c0\npalette = 0=#ffffff\n")
+        self.switch("everforest")
+        gtk3 = (self.home / ".config/gtk-3.0/gtk.css").read_text()
+        self.assertIn("@define-color lain_term_bg #010203;", gtk3)
+        self.assertIn("@define-color lain_term_fg #a0b0c0;", gtk3)
 
     def test_gtk_css_of_your_own_is_left_alone(self):
         mine = self.home / ".config/gtk-3.0/gtk.css"

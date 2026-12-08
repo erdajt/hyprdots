@@ -51,3 +51,16 @@ vesktop reloads the theme by itself. spotify picks it up the next time it starts
 ```bash
 spicetify backup apply
 ```
+
+## thunar
+
+thunar takes the gtk theme from [themes](themes.md): the terminal's font and colors, 90% opaque, so it sits on the blurred wallpaper like a terminal. the hypr component of the installer also:
+
+- shows hidden files
+- pins `~/P9`, `~/P9/code`, its `go`, `js` and `rust`, and `~/.config` in the sidebar, the ones that exist
+- previews images instead of icons, once `tumbler` is installed
+- uses papirus dark icons, once `papirus-icon-theme` is installed
+
+```bash
+sudo pacman -S --needed tumbler papirus-icon-theme
+```
