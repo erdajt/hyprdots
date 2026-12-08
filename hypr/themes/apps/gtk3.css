@@ -62,9 +62,13 @@ statusbar {
     box-shadow: none;
 }
 
+/* brave paints its tab strip from the header bar, its toolbar and active tab from the window and its
+   address bar from the text view, so the three have to differ in every theme */
+headerbar,
+.titlebar,
 headerbar:backdrop,
 .titlebar:backdrop {
-    background: @lain_base;
+    background: mix(@lain_term_bg, #000000, 0.4);
 }
 
 .view,
@@ -73,6 +77,11 @@ treeview,
 textview text {
     background-color: transparent;
     color: @lain_term_fg;
+}
+
+textview.view,
+textview.view text {
+    background-color: mix(@lain_term_bg, @lain_highlight_med, 0.5);
 }
 
 notebook,
