@@ -12,6 +12,7 @@ it sits at 0% cpu while nothing animates, about 1% of a core while an ascii wall
 | super + w | wallpaper picker |
 | super + ctrl + v | clipboard history |
 | super + shift + t | theme picker |
+| super + g | game mode |
 | super + alt + d | dashboard |
 
 the keys are hyprland global shortcuts (`quickshell:launcher`, `quickshell:wallpapers`, `quickshell:clipboard`, `quickshell:themes`, `quickshell:dashboard`), bound in `hypr/keybinds.lua`.
@@ -61,7 +62,7 @@ every widget is one file in `quickshell/widgets/`. files named `main-*.qml` stac
 
 | widget | file | reads |
 | --- | --- | --- |
-| switches | `side-0-switches.qml` | `dunstctl is-paused`, a keep on flag |
+| switches | `side-0-switches.qml` | `Switches.qml`, which asks `switches.sh` once and after every change |
 | clock | `main-1-clock.qml` | the system clock, once a minute |
 | github | `main-2-github.qml` | `~/.cache/hyprdots/github.json` |
 | notifications | `main-3-notifications.qml` | `dunstctl history`, once on open and whenever dunst signals a change |
@@ -74,6 +75,7 @@ widgets only exist while the dashboard is open, so a closed dashboard costs noth
 
 - **focus** pauses dunst, so nothing pops up. switching it off dismisses whatever arrived meanwhile straight into the history, where the notifications widget shows it, instead of popping it all up at once.
 - **keep on** stops the idle lock. the screen locks after 30 idle minutes otherwise: hyprland starts `swayidle -w timeout 1800 ~/.config/hypr/scripts/idle-lock.sh`, and the script skips the lock while `$XDG_RUNTIME_DIR/hyprdots-keep-on` exists. the flag lives in the runtime folder, so it is gone after you log out. change the 1800 seconds in `hypr/apps.lua`.
+- **game** is for the frame rate. hyprland drops animations, blur and shadows and lets a fullscreen game past the compositor (`hypr/game.lua`), every ascii animation in the shell stops, and discord gets a still face. the flag is `$XDG_RUNTIME_DIR/hyprdots-game`, so it is off again after a login. spotify only reads its theme when it starts, so its animations stay: keep it on another workspace, where it draws nothing.
 
 apps that play video also hold the lock off while they play, through the idle inhibit protocol swayidle respects.
 
@@ -116,6 +118,7 @@ quickshell/
 ├── shell.qml             entry point: wallpaper layer, shortcuts, popups
 ├── Theme.qml             current theme colors and wallpaper, watched from disk
 ├── Session.qml           starts commands through hyprland
+├── Switches.qml          focus, keep on and game, as switches.sh set them
 ├── Usage.qml             app usage counter
 ├── Picker.qml            the vim popup
 ├── Search.js             search ranking

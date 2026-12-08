@@ -31,7 +31,7 @@ $ ./install.sh --list
   notifications  dashboard widget: the last notifications
   vpn            dashboard widget: mullvad with the globe
   apps           dashboard widget: most used apps
-  switches       dashboard widget: focus silences notifications, keep on stops the idle lock
+  switches       dashboard widget: focus silences notifications, keep on stops the idle lock, game stops every animation
   spotify        spotify through spotify-launcher, themed by spicetify (needs spicetify-cli from the aur) (off by default)
   discord        the lain theme for vesktop (needs vesktop-bin from the aur) (off by default)
   brave          brave in gtk colors, terminal font for code, a plain new tab, no rewards, wallet, vpn, leo or news (needs brave-bin from the aur) (off by default)

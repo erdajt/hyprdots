@@ -120,6 +120,7 @@ packages come from the official repos in one `pacman -Syu`. your existing config
 | super + w | wallpapers |
 | super + ctrl + v | clipboard history |
 | super + shift + t | themes |
+| super + g | game mode |
 | super + q | terminal |
 | super + alt + l | lock |
 | super + h/j/k/l | move focus |

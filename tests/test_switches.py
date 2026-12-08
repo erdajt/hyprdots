@@ -1,4 +1,4 @@
-"""The switches show and set focus and keep on for waybar and the dashboard and tell both, and the vpn module reads mullvad."""
+"""The switches show and set focus, keep on and game for waybar and the dashboard and tell both, and the vpn module reads mullvad."""
 import importlib.util
 import json
 import os
@@ -34,9 +34,11 @@ esac
 ''')
         self.signals = self.root / "signals"
         (bin_dir / "pkill").write_text(f'#!/bin/sh\necho "$*" >> "{self.signals}"\n')
-        for name in ("dunstctl", "pkill"):
+        self.reloads = self.root / "reloads"
+        (bin_dir / "hyprctl").write_text(f'#!/bin/sh\necho "$*" >> "{self.reloads}"\n')
+        for name in ("dunstctl", "pkill", "hyprctl"):
             (bin_dir / name).chmod(0o755)
-        self.env = {**os.environ, "PATH": f"{bin_dir}:/usr/bin:/bin", "XDG_RUNTIME_DIR": str(self.root)}
+        self.env = {**os.environ, "PATH": f"{bin_dir}:/usr/bin:/bin", "XDG_RUNTIME_DIR": str(self.root), "HOME": str(self.root)}
 
     def run_script(self, *command):
         result = subprocess.run([SCRIPT, *command], env=self.env, capture_output=True, text=True, check=True)
@@ -59,6 +61,15 @@ esac
         self.assertTrue((self.root / "hyprdots-keep-on").exists())
         self.assertEqual(self.run_script("keep-on"), "on")
 
+    def test_game_flips_the_flag_hyprland_reads_and_reloads_it(self):
+        self.assertEqual(self.run_script("game"), "off")
+        self.run_script("game", "toggle")
+        self.assertTrue((self.root / "hyprdots-game").exists())
+        self.assertEqual(self.run_script("game"), "on")
+        self.run_script("game", "off")
+        self.assertFalse((self.root / "hyprdots-game").exists())
+        self.assertEqual(self.reloads.read_text().splitlines(), ["reload", "reload"])
+
     def test_setting_is_idempotent(self):
         self.run_script("focus", "on")
         self.run_script("focus", "on")
@@ -77,7 +88,7 @@ esac
         self.assertFalse((self.root / "hyprdots-switches").exists())
 
     def test_rejects_unknown_commands(self):
-        for command in (["nope"], ["focus", "maybe"], ["focus", "on", "now"]):
+        for command in (["nope"], ["focus", "maybe"], ["focus", "on", "now"], ["game", "maybe"]):
             result = subprocess.run([SCRIPT, *command], env=self.env, capture_output=True)
             self.assertEqual(result.returncode, 2, command)
 

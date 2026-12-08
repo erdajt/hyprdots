@@ -1,57 +1,13 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import qs
 
-// focus silences notifications, which still land in the history. keep on stops the idle lock.
+// focus silences notifications, which still land in the history. keep on stops the idle lock. game stops every animation.
 Card {
     id: card
 
-    readonly property string run: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
-    readonly property string switches: Quickshell.env("HOME") + "/.config/hypr/scripts/switches.sh"
-    property bool silent: false
-    property bool keepOn: false
-
-    function check() {
-        paused.running = true;
-        flag.running = true;
-    }
-
-    function flip(name, on) {
-        Quickshell.execDetached([switches, name, on ? "on" : "off"]);
-    }
-
     title: "signal"
     tag: "[ layer 11 ]"
-
-    Process {
-        id: paused
-        running: true
-        command: ["dunstctl", "is-paused"]
-        stdout: StdioCollector {
-            onStreamFinished: card.silent = text.trim() === "true"
-        }
-    }
-
-    Process {
-        id: flag
-        running: true
-        command: ["test", "-e", card.run + "/hyprdots-keep-on"]
-        onExited: code => card.keepOn = code === 0
-    }
-
-    // switches.sh touches this whenever the bar or this card sets a switch, so the card follows without polling
-    Process {
-        running: true
-        command: ["touch", card.run + "/hyprdots-switches"]
-        onExited: changed.path = card.run + "/hyprdots-switches"
-    }
-
-    FileView {
-        id: changed
-        watchChanges: true
-        onFileChanged: card.check()
-    }
 
     Column {
         width: parent.width
@@ -59,8 +15,9 @@ Card {
 
         Repeater {
             model: [
-                { name: "focus", detail: "no one can reach you. messages wait in the history", on: card.silent, flip: () => card.flip("focus", !card.silent) },
-                { name: "keep on", detail: "never lock when idle. otherwise after 30 minutes", on: card.keepOn, flip: () => card.flip("keep-on", !card.keepOn) }
+                { key: "focus", name: "focus", detail: "no one can reach you. messages wait in the history", on: Switches.focus },
+                { key: "keep-on", name: "keep on", detail: "never lock when idle. otherwise after 30 minutes", on: Switches.keepOn },
+                { key: "game", name: "game", detail: "no animations, blur or shadows. everything for the frame rate", on: Switches.game }
             ]
 
             Rectangle {
@@ -101,7 +58,7 @@ Card {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: row.modelData.flip()
+                    onClicked: Switches.flip(row.modelData.key, !row.modelData.on)
                 }
             }
         }

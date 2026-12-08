@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell.Io
 
 // An animated picture made by art/console_art.py --format cells, drawn in the given palette.
-// source is the json written next to the cells; it only advances while running, at 8x16 pixels a cell.
+// source is the json written next to the cells; it only advances while running and out of game mode, at 8x16 pixels a cell.
 ShaderEffect {
     id: canvas
 
@@ -63,7 +63,7 @@ ShaderEffect {
     Timer {
         interval: canvas.meta.frameSeconds * 1000
         repeat: true
-        running: canvas.running && canvas.visible && canvas.meta.frames > 1
+        running: canvas.running && canvas.visible && canvas.meta.frames > 1 && !Switches.game
         onTriggered: canvas.frame = (canvas.frame + 1) % canvas.meta.frames
     }
 }

@@ -55,3 +55,4 @@ hl.bind(mod .. " + ALT + S", hl.dsp.exec_cmd(screenshot .. " copy area"))
 
 hl.bind(mod .. " + SHIFT + W", hl.dsp.exec_cmd("~/.config/hypr/scripts/bar.sh toggle"))
 hl.bind(mod .. " + SHIFT + T", hl.dsp.global("quickshell:themes"))
+hl.bind(mod .. " + G", hl.dsp.exec_cmd("~/.config/hypr/scripts/switches.sh game toggle"))

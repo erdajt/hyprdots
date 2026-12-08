@@ -12,6 +12,7 @@ all in `hypr/keybinds.lua`. super is the main modifier.
 | super + w | wallpaper picker |
 | super + ctrl + v | clipboard history |
 | super + shift + t | theme picker |
+| super + g | game mode |
 | super + alt + d | dashboard |
 | super + d | dismiss notifications |
 | super + alt + l | lock |
@@ -84,11 +85,12 @@ the shell, the lock screen and the dynamic wallpapers pick the theme up from the
 
 waybar draws the base color at 90% over the animated lain face, which `quickshell/BarBackdrop.qml` plays on a strip under it. next to the stats:
 
+- the gamepad: game mode. click to stop every animation, blur and shadow
 - focus: click to silence notifications, again to let them back. same switch as the dashboard
 - awake or the moon: keep on. click to never lock when idle
 - the vpn: the city or `exposed`. click to connect or disconnect, right click for the dashboard and its globe
 
-`hypr/scripts/switches.sh` sets focus and keep on for the bar and the dashboard alike and tells both, so neither polls. `hypr/scripts/waybar-vpn.py` follows mullvad. the strip under the bar stops on a screen showing a fullscreen window.
+`hypr/scripts/switches.sh` sets game, focus and keep on for the bar and the dashboard alike and tells both, so neither polls. `hypr/scripts/waybar-vpn.py` follows mullvad. the strip under the bar stops on a screen showing a fullscreen window.
 
 `waybar/style.css` is the whole look and every `waybar/themes/*.css` only defines colors, so one change restyles all seven themes. the temperature reads the amd `k10temp` sensor; on intel point `hwmon-path-abs` in `waybar/config.jsonc` at the `coretemp` device under `/sys/devices/platform/coretemp.0/hwmon`.
 

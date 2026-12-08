@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
-# Focus (dunst paused) and keep on (no idle lock), for waybar and the dashboard. Setting one tells both, so neither polls.
+# Focus (dunst paused), keep on (no idle lock) and game (nothing animates), for waybar and the dashboard.
+# Setting one tells both, so neither polls.
 set -euo pipefail
 
 RUN="${XDG_RUNTIME_DIR:-/run/user/$UID}"
 KEEP_ON="$RUN/hyprdots-keep-on"
+GAME="$RUN/hyprdots-game"
+SCRIPTS="$(dirname -- "${BASH_SOURCE[0]}")"
 CHANGED="$RUN/hyprdots-switches"
 BELL_OFF=$'\U000F009B'
 BELL=$'\U000F009A'
 COFFEE=$'\U000F0176'
 MOON=$'\U000F0594'
+PAD=$'\U000F0297'
 
 usage() {
-    echo "usage: switches.sh focus|keep-on [on|off|toggle]" >&2
+    echo "usage: switches.sh focus|keep-on|game [on|off|toggle]" >&2
     exit 2
 }
 
@@ -23,7 +27,16 @@ is_on() {
     case "$1" in
         focus) [[ "$(dunstctl is-paused)" == true ]] ;;
         keep-on) [[ -e "$KEEP_ON" ]] ;;
+        game) [[ -e "$GAME" ]] ;;
     esac
+}
+
+# hyprland reads the flag from game.lua when it reloads, the shell from the changed file, vesktop from its theme
+apply_game() {
+    local theme
+    hyprctl reload > /dev/null
+    theme="$(cat "$HOME/.config/hypr/.theme-state" 2>/dev/null)" || return 0
+    "$SCRIPTS/palette.py" "$theme" --only vesktop
 }
 
 show() {
@@ -32,6 +45,8 @@ show() {
                else module "$BELL" off "focus is off. click to silence notifications"; fi ;;
         keep-on) if is_on keep-on; then module "$COFFEE awake" on "keep on: the screen never locks when idle"
                  else module "$MOON" off "locks after 30 idle minutes. click to keep on"; fi ;;
+        game) if is_on game; then module "$PAD game" on "game mode: no animations, blur or shadows"
+              else module "$PAD" off "click for game mode: everything for the frame rate"; fi ;;
     esac
 }
 
@@ -46,13 +61,15 @@ set_switch() {
         focus:off) dunstctl set-paused false; dunstctl close-all ;;
         keep-on:on) touch "$KEEP_ON" ;;
         keep-on:off) rm -f "$KEEP_ON" ;;
+        game:on) touch "$GAME"; apply_game ;;
+        game:off) rm -f "$GAME"; apply_game ;;
         *) usage ;;
     esac
     touch "$CHANGED"
     pkill -RTMIN+8 -x waybar || true
 }
 
-[[ "${1:-}" == focus || "${1:-}" == keep-on ]] || usage
+[[ "${1:-}" == focus || "${1:-}" == keep-on || "${1:-}" == game ]] || usage
 case "$#" in
     1) show "$1" ;;
     2) set_switch "$1" "$2" ;;

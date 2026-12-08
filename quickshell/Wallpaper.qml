@@ -45,7 +45,7 @@ Scope {
                 visible: !wallpaper.ascii
                 source: wallpaper.ascii ? "" : "file://" + wallpaper.path
                 fillMode: Image.PreserveAspectCrop
-                playing: !idle.isIdle
+                playing: !idle.isIdle && !Switches.game
                 cache: false
             }
         }

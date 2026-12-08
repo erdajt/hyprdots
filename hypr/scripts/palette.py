@@ -23,6 +23,7 @@ SPICETIFY = Path(os.environ.get("SPICETIFY_THEME", Path.home() / ".config/spicet
 VESKTOP = Path(os.environ.get("VESKTOP_THEMES", Path.home() / ".config/vesktop/themes"))
 GTK = Path(os.environ.get("GTK_CONFIG", Path.home() / ".config"))
 BRAVE = Path(os.environ.get("BRAVE_CONFIG", Path.home() / ".config/BraveSoftware/Brave-Browser"))
+GAME = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "hyprdots-game"
 GTK_MARK = "/* written by hypr/scripts/palette.py on every theme switch */\n"
 SPICE = {"text": "text", "subtext": "subtle", "main": "base", "main-elevated": "surface", "highlight": "overlay",
          "highlight-elevated": "highlight_med", "sidebar": "base", "player": "base", "card": "surface",
@@ -100,15 +101,28 @@ def spotify(theme):
     write(SPICETIFY / "assets/lain/liked.svg", LIKED.format(color["rose"]))
 
 
+def still(png):
+    """The first frame of an animated png, as a plain png."""
+    chunks, at = [png[:8]], 8
+    while at < len(png):
+        length = int.from_bytes(png[at:at + 4], "big")
+        if png[at + 4:at + 8] not in (b"acTL", b"fcTL", b"fdAT"):
+            chunks.append(png[at:at + 12 + length])
+        at += 12 + length
+    return b"".join(chunks)
+
+
 def vesktop(theme):
     if not VESKTOP.is_dir():
         return
     roles, themes = palettes()
     colors = themes[theme]
     variables = [f"--lain-{role.replace('_', '-')}: #{value};" for role, value in zip(roles, colors)]
-    for name in ("face",):
-        data = base64.b64encode(recolor((APPS / f"{name}.png").read_bytes(), colors)).decode()
-        variables.append(f"--lain-{name}: url(data:image/png;base64,{data});")
+    face = recolor((APPS / "face.png").read_bytes(), colors)
+    # game mode: a still face, so discord repaints nothing
+    if GAME.exists():
+        face = still(face)
+    variables.append(f"--lain-face: url(data:image/png;base64,{base64.b64encode(face).decode()});")
     write(VESKTOP / "lain.css", (APPS / "vesktop.css").read_text().replace("/* palette */", "\n    ".join(variables)))
 
 
@@ -154,15 +168,14 @@ def brave(theme):
 
 
 def main():
+    steps = (lock, ly, gtk, spotify, vesktop, brave)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("theme")
-    theme = parser.parse_args().theme
-    lock(theme)
-    ly(theme)
-    gtk(theme)
-    spotify(theme)
-    vesktop(theme)
-    brave(theme)
+    parser.add_argument("--only", choices=[step.__name__ for step in steps], help="recolor just this")
+    arguments = parser.parse_args()
+    for step in steps:
+        if arguments.only in (None, step.__name__):
+            step(arguments.theme)
 
 
 if __name__ == "__main__":

@@ -93,7 +93,7 @@ Item {
     Timer {
         interval: 100
         repeat: true
-        running: globe.turning && globe.visible
+        running: globe.turning && globe.visible && !Switches.game
         onTriggered: globe.longitude = (globe.longitude + 0.8) % 360
     }
 

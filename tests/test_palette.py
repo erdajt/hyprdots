@@ -189,6 +189,21 @@ class AppTests(unittest.TestCase):
         self.switch("everforest")
         self.assertEqual(json.loads(preferences.read_text()), written)
 
+    def test_game_mode_gives_vesktop_a_still_face(self):
+        self.vesktop.mkdir(parents=True)
+        run = self.home / "run"
+        run.mkdir()
+        self.env["XDG_RUNTIME_DIR"] = str(run)
+        face = lambda: self.palette_of(base64.b64decode(re.search(
+            r"--lain-face: url\(data:image/png;base64,([A-Za-z0-9+/=]+)\);", (self.vesktop / "lain.css").read_text())[1]))[1]
+        self.switch("nord")
+        self.assertGreater(face(), 1)
+        (run / "hyprdots-game").touch()
+        (self.home / ".config/gtk-3.0/gtk.css").unlink()
+        subprocess.run([sys.executable, self.home / ".config/hypr/scripts/palette.py", "nord", "--only", "vesktop"], env=self.env, check=True)
+        self.assertEqual(face(), 1)
+        self.assertFalse((self.home / ".config/gtk-3.0/gtk.css").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

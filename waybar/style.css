@@ -67,6 +67,7 @@ tooltip label {
     font-weight: 700;
 }
 
+#custom-game,
 #custom-focus,
 #custom-keep-on,
 #custom-vpn,
@@ -79,11 +80,13 @@ tooltip label {
     color: @subtle;
 }
 
+#custom-game.off,
 #custom-focus.off,
 #custom-keep-on.off {
     color: @muted;
 }
 
+#custom-game.on,
 #custom-focus.on,
 #custom-keep-on.on,
 #custom-vpn.connecting {

@@ -5,6 +5,7 @@ require("appearance")
 require("input")
 require("keybinds")
 require("window_rules")
+require("game")
 
 hl.config({
     xwayland = {

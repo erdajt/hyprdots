@@ -6,7 +6,7 @@
     "spacing": 0,
     "modules-left": ["custom/arch", "hyprland/workspaces"],
     "modules-center": ["clock"],
-    "modules-right": ["custom/focus", "custom/keep-on", "custom/vpn", "pulseaudio", "network", "cpu", "memory", "temperature"],
+    "modules-right": ["custom/game", "custom/focus", "custom/keep-on", "custom/vpn", "pulseaudio", "network", "cpu", "memory", "temperature"],
 
     "custom/arch": {
         "format": "󰣇",
@@ -26,6 +26,13 @@
         "format": "{:%H:%M  <span weight='500' fgalpha='60%%'>%a %e %b</span>}",
         "tooltip-format": "<tt><small>{calendar}</small></tt>",
         "on-click": "hyprctl eval 'hl.dispatch(hl.dsp.global(\"quickshell:dashboard\"))'"
+    },
+
+    "custom/game": {
+        "exec": "~/.config/hypr/scripts/switches.sh game",
+        "return-type": "json",
+        "signal": 8,
+        "on-click": "~/.config/hypr/scripts/switches.sh game toggle"
     },
 
     "custom/focus": {
