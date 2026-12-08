@@ -142,10 +142,9 @@ class AppTests(unittest.TestCase):
         self.assertTrue(css.startswith("/**\n * @name lain"))
         self.assertIn(f"--lain-base: #{self.data['themes']['nord'][0]};", css)
         self.assertNotIn("/* palette */", css)
-        for name in ("face",):
-            data = re.search(rf"--lain-{name}: url\(data:image/png;base64,([A-Za-z0-9+/=]+)\);", css)[1]
-            palette, _ = self.palette_of(base64.b64decode(data))
-            self.assertEqual(bytes(palette).hex(), "".join(self.data["themes"]["nord"]))
+        data = re.search(r"--lain-face: url\(data:image/png;base64,([A-Za-z0-9+/=]+)\);", css)[1]
+        palette, frames = self.palette_of(base64.b64decode(data))
+        self.assertEqual((bytes(palette).hex(), frames), ("".join(self.data["themes"]["nord"]), 1))
 
     def test_gtk_takes_the_theme_and_the_terminal_colors(self):
         self.switch("everforest")

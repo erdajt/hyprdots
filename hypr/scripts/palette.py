@@ -99,15 +99,26 @@ def spotify(theme):
     write(SPICETIFY / "assets/lain/liked.svg", LIKED.format(color["rose"]))
 
 
+def still(png):
+    """The first frame of an animated png, as a plain png."""
+    chunks, at = [png[:8]], 8
+    while at < len(png):
+        length = int.from_bytes(png[at:at + 4], "big")
+        if png[at + 4:at + 8] not in (b"acTL", b"fcTL", b"fdAT"):
+            chunks.append(png[at:at + 12 + length])
+        at += 12 + length
+    return b"".join(chunks)
+
+
 def vesktop(theme):
     if not VESKTOP.is_dir():
         return
     roles, themes = palettes()
     colors = themes[theme]
     variables = [f"--lain-{role.replace('_', '-')}: #{value};" for role, value in zip(roles, colors)]
-    for name in ("face",):
-        data = base64.b64encode(recolor((APPS / f"{name}.png").read_bytes(), colors)).decode()
-        variables.append(f"--lain-{name}: url(data:image/png;base64,{data});")
+    # a still face: animated, it repainted the whole window and made typing stutter
+    face = base64.b64encode(still(recolor((APPS / "face.png").read_bytes(), colors))).decode()
+    variables.append(f"--lain-face: url(data:image/png;base64,{face});")
     write(VESKTOP / "lain.css", (APPS / "vesktop.css").read_text().replace("/* palette */", "\n    ".join(variables)))
 
 
