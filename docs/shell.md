@@ -64,7 +64,7 @@ every widget is one file in `quickshell/widgets/`. files named `main-*.qml` stac
 | switches | `side-0-switches.qml` | `dunstctl is-paused`, a keep on flag |
 | clock | `main-1-clock.qml` | the system clock, once a minute |
 | github | `main-2-github.qml` | `~/.cache/hyprdots/github.json` |
-| notifications | `main-3-notifications.qml` | `dunstctl history`, every 2 s while open |
+| notifications | `main-3-notifications.qml` | `dunstctl history`, once on open and whenever dunst signals a change |
 | vpn | `side-1-vpn.qml` | `mullvad status -j listen`, `mullvad relay list` |
 | apps | `side-2-apps.qml` | `~/.local/state/hyprdots/usage.json` |
 

@@ -50,11 +50,17 @@ Card {
         }
     }
 
-    Timer {
-        interval: 2000
-        repeat: true
+    // dunst says when a notification leaves the screen or the history, so nothing polls
+    Process {
         running: true
-        onTriggered: history.running = true
+        command: ["gdbus", "monitor", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications"]
+        stdout: SplitParser {
+            onRead: line => {
+                if (line.startsWith("/org/freedesktop/Notifications:"))
+                    soon.restart();
+            }
+        }
+        onExited: code => console.warn("Stopped listening to dunst, the notifications will not update:", code)
     }
 
     Timer {
