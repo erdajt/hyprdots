@@ -131,6 +131,7 @@ all of them in [docs/customize](docs/customize.md#keys).
 - [install](docs/install.md): components, flags, what the installer touches, undoing it
 - [shell](docs/shell.md): launcher and pickers, the dashboard widgets, animated wallpapers, why quickshell
 - [themes](docs/themes.md): the palette file, what a switch changes, dynamic wallpapers
+- [apps](docs/apps.md): spotify and vesktop in the theme, with the ascii face and room
 - [lock and boot](docs/lock-and-boot.md): hyprlock, ly, grub, luks, dual boot
 - [terminals](docs/terminals.md): ghostty or alacritty, opacity, neovim
 - [art](docs/art.md): the ascii pipeline, making your own animated wallpaper

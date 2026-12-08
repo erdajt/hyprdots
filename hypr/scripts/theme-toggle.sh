@@ -108,6 +108,9 @@ apply_theme() {
     cp "${HYPR_THEME[$theme]}" "$HYPR_ACTIVE"
     cp "${DUNST_THEME[$theme]}" "$DUNST_ACTIVE"
     "$(dirname -- "${BASH_SOURCE[0]}")/palette.py" "$theme" || printf 'Could not recolor the lock and login screens for %s\n' "$theme" >&2
+    if command -v spicetify > /dev/null && [[ -d "$HOME/.config/spicetify/Themes/lain" ]]; then
+        spicetify refresh -n -q || printf 'Could not refresh the spotify theme, run spicetify backup apply\n' >&2
+    fi
 
     echo "$theme" > "$STATE_FILE"
     mkdir -p "$(dirname "$NVIM_THEME_FILE")"

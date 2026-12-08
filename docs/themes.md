@@ -27,6 +27,7 @@ one switch changes:
 - the shell: launcher, pickers, dashboard, animated wallpapers
 - the wallpaper, the one you last picked for that theme
 - neovim's default colorscheme, and firefox's theme where one exists (nord and rose pine use everforest's)
+- spotify and vesktop, with the ascii face and room in the theme's colors (see [apps](apps.md))
 
 the choice is saved in `~/.config/hypr/.theme-state` and applied again when hyprland starts.
 
@@ -34,7 +35,7 @@ the choice is saved in `~/.config/hypr/.theme-state` and applied again when hypr
 
 `hypr/themes/palettes.json` holds sixteen colors per theme, in named roles: `base love pine gold foam iris rose text muted surface overlay highlight_med highlight_high iris_bright subtle text_bright`. the shell, the lock screen and the dynamic wallpapers all read it. `rose` is the theme's accent, the one its borders use. the greys run from dark to light, so anything drawn in roles looks right in every theme.
 
-`hypr/scripts/palette.py <theme>` rewrites `hypr/hyprlock/active.conf` and recolors the lock animation into `~/.cache/hyprdots/lock.pango`; the theme switcher runs it.
+`hypr/scripts/palette.py <theme>` rewrites `hypr/hyprlock/active.conf`, recolors the lock animation into `~/.cache/hyprdots/lock.pango`, and writes the spotify and vesktop themes when those apps are set up; the theme switcher runs it.
 
 ## dynamic wallpapers
 

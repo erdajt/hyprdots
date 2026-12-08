@@ -1,4 +1,6 @@
 """Check the shared palette and the lock screen recoloring."""
+import base64
+import io
 import json
 import os
 from pathlib import Path
@@ -92,6 +94,58 @@ class LyTests(unittest.TestCase):
         self.colors.write_text("191724; reboot\n")
         slots = [color for _, color in self.paint("")]
         self.assertEqual(slots, self.data["themes"]["rose-pine"])
+
+
+class AppTests(unittest.TestCase):
+    def setUp(self):
+        self.data = json.loads((ROOT / "hypr/themes/palettes.json").read_text())
+        self.temp = tempfile.TemporaryDirectory(prefix="hyprdots-test-")
+        self.addCleanup(self.temp.cleanup)
+        self.home = Path(self.temp.name)
+        shutil.copytree(ROOT / "hypr", self.home / ".config/hypr")
+        self.spicetify = self.home / ".config/spicetify/Themes/lain"
+        self.vesktop = self.home / ".config/vesktop/themes"
+        self.env = dict(os.environ, HOME=str(self.home), LY_COLORS=str(self.home / "no-ly"))
+        for name in ("SPICETIFY_THEME", "VESKTOP_THEMES"):
+            self.env.pop(name, None)
+
+    def switch(self, theme):
+        subprocess.run([sys.executable, self.home / ".config/hypr/scripts/palette.py", theme], env=self.env, check=True)
+
+    def palette_of(self, png):
+        from PIL import Image
+        with Image.open(io.BytesIO(png)) as image:
+            return image.getpalette()[:48], image.n_frames
+
+    def test_nothing_is_written_for_apps_that_are_not_set_up(self):
+        self.switch("nord")
+        self.assertFalse((self.home / ".config/spicetify").exists())
+        self.assertFalse((self.home / ".config/vesktop").exists())
+
+    def test_spotify_takes_the_theme_colors_and_recolored_animations(self):
+        self.spicetify.mkdir(parents=True)
+        self.switch("dracula")
+        colors = dict(zip(self.data["roles"], self.data["themes"]["dracula"]))
+        scheme = self.spicetify.joinpath("color.ini").read_text()
+        self.assertTrue(scheme.startswith("[lain]\n"))
+        self.assertIn(f"main = {colors['base']}\n", scheme)
+        self.assertIn(f"button = {colors['rose']}\n", scheme)
+        for name in ("face", "room"):
+            palette, frames = self.palette_of((self.spicetify / f"assets/lain/{name}.png").read_bytes())
+            self.assertEqual(bytes(palette).hex(), "".join(self.data["themes"]["dracula"]))
+            self.assertGreater(frames, 1)
+
+    def test_vesktop_theme_carries_the_palette_and_both_animations(self):
+        self.vesktop.mkdir(parents=True)
+        self.switch("nord")
+        css = (self.vesktop / "lain.css").read_text()
+        self.assertTrue(css.startswith("/**\n * @name lain"))
+        self.assertIn(f"--lain-base: #{self.data['themes']['nord'][0]};", css)
+        self.assertNotIn("/* palette */", css)
+        for name in ("face", "room"):
+            data = re.search(rf"--lain-{name}: url\(data:image/png;base64,([A-Za-z0-9+/=]+)\);", css)[1]
+            palette, _ = self.palette_of(base64.b64decode(data))
+            self.assertEqual(bytes(palette).hex(), "".join(self.data["themes"]["nord"]))
 
 
 if __name__ == "__main__":

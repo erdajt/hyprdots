@@ -1,0 +1,83 @@
+/**
+ * @name lain
+ * @description the hyprdots theme, rewritten by hypr/scripts/palette.py on every theme switch
+ * @author erdajt
+ * @source https://github.com/erdajt/hyprdots
+ */
+
+:root {
+    /* palette */
+    --lain-veil: color-mix(in srgb, var(--lain-base) 90%, transparent);
+    --lain-mono: "CaskaydiaCove Nerd Font", monospace;
+}
+
+.theme-dark,
+.theme-darker,
+.theme-midnight,
+.visual-refresh.theme-dark,
+.visual-refresh .theme-dark {
+    --background-base-lowest: var(--lain-base);
+    --background-base-lower: var(--lain-base);
+    --background-base-low: var(--lain-surface);
+    --background-surface-high: var(--lain-surface);
+    --background-surface-higher: var(--lain-overlay);
+    --background-surface-highest: var(--lain-overlay);
+    --background-mod-muted: color-mix(in srgb, var(--lain-highlight-med) 30%, transparent);
+    --background-mod-subtle: color-mix(in srgb, var(--lain-highlight-med) 45%, transparent);
+    --background-mod-normal: color-mix(in srgb, var(--lain-highlight-med) 65%, transparent);
+    --background-mod-strong: color-mix(in srgb, var(--lain-highlight-med) 85%, transparent);
+    --background-code: var(--lain-surface);
+    --background-brand: var(--lain-rose);
+    --background-accent: var(--lain-rose);
+    --brand-360: var(--lain-rose);
+    --brand-500: var(--lain-rose);
+    --brand-560: var(--lain-rose);
+    --brand-600: var(--lain-rose);
+
+    --text-default: var(--lain-text);
+    --text-strong: var(--lain-text-bright);
+    --text-subtle: var(--lain-subtle);
+    --text-muted: var(--lain-muted);
+    --text-link: var(--lain-foam);
+    --text-brand: var(--lain-rose);
+    --text-feedback-critical: var(--lain-love);
+    --text-feedback-positive: var(--lain-foam);
+    --text-feedback-warning: var(--lain-gold);
+    --text-feedback-info: var(--lain-iris);
+    --channels-default: var(--lain-subtle);
+
+    --interactive-text-default: var(--lain-subtle);
+    --interactive-text-hover: var(--lain-text);
+    --interactive-text-active: var(--lain-text-bright);
+    --interactive-icon-default: var(--lain-subtle);
+    --interactive-icon-hover: var(--lain-text);
+    --interactive-icon-active: var(--lain-text-bright);
+    --interactive-muted: var(--lain-muted);
+    --interactive-background-hover: var(--background-mod-normal);
+    --interactive-background-active: var(--background-mod-strong);
+    --interactive-background-selected: var(--background-mod-strong);
+
+    --border-subtle: var(--lain-overlay);
+    --border-muted: var(--lain-overlay);
+    --border-normal: var(--lain-highlight-med);
+    --border-strong: var(--lain-highlight-high);
+    --app-frame-border: var(--lain-overlay);
+
+    --font-code: var(--lain-mono);
+    --font-display: var(--lain-mono);
+}
+
+/* the top strip draws the face like the bar does, the chat sits over the room */
+[class^="base_"] > [class^="bar_"] {
+    background: linear-gradient(var(--lain-veil), var(--lain-veil)), var(--lain-face) center / 100% auto;
+    border-bottom: 1px solid var(--lain-overlay);
+}
+
+[class^="chat_"] {
+    --background-gradient-chat: transparent;
+    background: linear-gradient(var(--lain-veil), var(--lain-veil)), var(--lain-room) center / cover;
+}
+
+::selection {
+    background: color-mix(in srgb, var(--lain-rose) 35%, transparent);
+}

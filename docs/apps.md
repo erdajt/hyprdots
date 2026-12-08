@@ -1,0 +1,44 @@
+# apps
+
+spotify and discord wear the theme too. the top bar of each plays the lain face behind the bar color at 90%, like waybar, and the main view sits over lain's room. both follow every theme switch.
+
+## install
+
+neither tool is in the official repos. the aur packages worth trusting:
+
+| package | why |
+| --- | --- |
+| `spicetify-cli` | built from spicetify's own release tarball, pinned by hash, no install scripts |
+| `vesktop-bin` | maintained by vencord's author, the release binary built by vesktop's github actions, pinned by hash |
+
+```bash
+yay -S spicetify-cli vesktop-bin
+spotify-launcher                       # once, so it downloads spotify, then close it
+./install.sh --only spotify,discord
+```
+
+spicetify themes the copy of spotify that `spotify-launcher` keeps in `~/.local/share/spotify-launcher/`, which you own. no `chmod` on `/opt/spotify`. vencord comes inside vesktop, so nothing patches the official discord client.
+
+## how it works
+
+`art/cells_apng.py` turns the shell's ascii animations into animated pngs whose palette entry n is role n of `hypr/themes/palettes.json`:
+
+```bash
+python3 art/cells_apng.py ~/Wallpapers/dynamic/lain-face.ascii.json hypr/themes/apps/face.png --crop 0,28,240,8
+python3 art/cells_apng.py ~/Wallpapers/dynamic/lain-room.ascii.json hypr/themes/apps/room.png
+```
+
+recoloring one for a theme only swaps its 48 byte palette, so a theme switch stays instant. `palette.py` then writes:
+
+- `~/.config/spicetify/Themes/lain/color.ini` and the recolored pngs in its `assets/`, and the switcher runs `spicetify refresh`
+- `~/.config/vesktop/themes/lain.css`, `hypr/themes/apps/vesktop.css` with the palette and both animations inlined
+
+vesktop reloads the theme by itself. spotify picks it up the next time it starts.
+
+## after a spotify update
+
+`spotify-launcher` replaces the patched files when spotify updates. put the theme back with:
+
+```bash
+spicetify backup apply
+```

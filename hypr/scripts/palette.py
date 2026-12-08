@@ -1,10 +1,12 @@
 #!/usr/bin/python3
-"""Recolor the lock screen and the ly login screen for a theme from hypr/themes/palettes.json."""
+"""Recolor the lock screen, the ly login screen, spotify and vesktop for a theme from hypr/themes/palettes.json."""
 import argparse
+import base64
 import json
 import os
 from pathlib import Path
 import re
+import zlib
 
 CONFIG = Path(__file__).resolve().parents[1]
 PALETTES = CONFIG / "themes/palettes.json"
@@ -14,6 +16,15 @@ LOCK_CONFIG = CONFIG / "hyprlock/active.conf"
 CACHE = Path.home() / ".cache/hyprdots"
 # boot/ly-theme.sh makes this file yours, so a theme switch reaches the login screen without sudo
 LY_COLORS = Path(os.environ.get("LY_COLORS", "/etc/ly/lain/colors"))
+# the ascii animations are drawn by art/cells_apng.py with palette entry n for role n
+APPS = CONFIG / "themes/apps"
+SPICETIFY = Path(os.environ.get("SPICETIFY_THEME", Path.home() / ".config/spicetify/Themes/lain"))
+VESKTOP = Path(os.environ.get("VESKTOP_THEMES", Path.home() / ".config/vesktop/themes"))
+SPICE = {"text": "text", "subtext": "subtle", "main": "base", "main-elevated": "surface", "highlight": "overlay",
+         "highlight-elevated": "highlight_med", "sidebar": "base", "player": "base", "card": "surface",
+         "shadow": "base", "selected-row": "text", "button": "rose", "button-active": "rose",
+         "button-disabled": "muted", "tab-active": "overlay", "notification": "pine", "notification-error": "love",
+         "misc": "muted"}
 
 
 def palettes():
@@ -21,11 +32,27 @@ def palettes():
     return data["roles"], data["themes"]
 
 
-def write(path, text):
+def write(path, content):
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(text)
+    if isinstance(content, bytes):
+        temporary.write_bytes(content)
+    else:
+        temporary.write_text(content)
     temporary.replace(path)
+
+
+def recolor(png, colors):
+    at = 8
+    while at < len(png):
+        length = int.from_bytes(png[at:at + 4], "big")
+        if png[at + 4:at + 8] == b"PLTE":
+            if length != 3 * len(colors):
+                raise SystemExit(f"palette.py: the picture has {length // 3} palette entries, not {len(colors)}")
+            chunk = b"PLTE" + bytes.fromhex("".join(colors))
+            return png[:at + 4] + chunk + zlib.crc32(chunk).to_bytes(4, "big") + png[at + 12 + length:]
+        at += 12 + length
+    raise SystemExit("palette.py: the picture has no palette to recolor")
 
 
 def lock(theme):
@@ -55,12 +82,36 @@ def ly(theme):
     LY_COLORS.write_text(" ".join(palettes()[1][theme]) + "\n")
 
 
+def spotify(theme):
+    if not SPICETIFY.is_dir():
+        return
+    roles, themes = palettes()
+    color = dict(zip(roles, themes[theme]))
+    write(SPICETIFY / "color.ini", "[lain]\n" + "".join(f"{key} = {color[role]}\n" for key, role in SPICE.items()))
+    for name in ("face", "room"):
+        write(SPICETIFY / f"assets/lain/{name}.png", recolor((APPS / f"{name}.png").read_bytes(), themes[theme]))
+
+
+def vesktop(theme):
+    if not VESKTOP.is_dir():
+        return
+    roles, themes = palettes()
+    colors = themes[theme]
+    variables = [f"--lain-{role.replace('_', '-')}: #{value};" for role, value in zip(roles, colors)]
+    for name in ("face", "room"):
+        data = base64.b64encode(recolor((APPS / f"{name}.png").read_bytes(), colors)).decode()
+        variables.append(f"--lain-{name}: url(data:image/png;base64,{data});")
+    write(VESKTOP / "lain.css", (APPS / "vesktop.css").read_text().replace("/* palette */", "\n    ".join(variables)))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("theme")
     theme = parser.parse_args().theme
     lock(theme)
     ly(theme)
+    spotify(theme)
+    vesktop(theme)
 
 
 if __name__ == "__main__":
