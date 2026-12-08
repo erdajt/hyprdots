@@ -51,6 +51,7 @@ ShellRoot {
         model: [
             { name: "launcher", description: "Open the launcher", component: launcher },
             { name: "wallpapers", description: "Pick a wallpaper", component: wallpapers },
+            { name: "clipboard", description: "Paste from the clipboard history", component: clipboard },
             { name: "themes", description: "Pick a theme", component: themes, shown: false },
             { name: "dashboard", description: "Show the dashboard", component: dashboard, shown: true }
         ]
@@ -93,6 +94,11 @@ ShellRoot {
     Component {
         id: wallpapers
         WallpaperPicker {}
+    }
+
+    Component {
+        id: clipboard
+        ClipboardPicker {}
     }
 
     Component {

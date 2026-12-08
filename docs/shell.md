@@ -10,22 +10,24 @@ it sits at 0% cpu while nothing animates, about 1% of a core while an ascii wall
 | --- | --- |
 | super + space | launcher |
 | super + w | wallpaper picker |
+| super + ctrl + v | clipboard history |
 | super + shift + t | theme picker |
 | super + alt + d | dashboard |
 
-the keys are hyprland global shortcuts (`quickshell:launcher`, `quickshell:wallpapers`, `quickshell:themes`, `quickshell:dashboard`), bound in `hypr/keybinds.lua`.
+the keys are hyprland global shortcuts (`quickshell:launcher`, `quickshell:wallpapers`, `quickshell:clipboard`, `quickshell:themes`, `quickshell:dashboard`), bound in `hypr/keybinds.lua`.
 
 ## the picker
 
 ![launcher in visual mode](../screenshots/shell/launcher-visual.png)
 
-the launcher, the wallpaper picker and the theme picker are the same popup, `Picker.qml`, over the animated lain face. it is driven like vim:
+the launcher, the wallpaper picker, the clipboard history and the theme picker are the same popup, `Picker.qml`, over the animated lain face. it is driven like vim:
 
 | mode | keys |
 | --- | --- |
 | insert, where it opens | type to search, ↑ ↓ or ctrl + j/k/n/p to move, enter to pick, esc for normal mode |
 | normal | j/k move, gg top, G bottom, ctrl + d/u half a page, / new search, i keep searching, enter or l pick, q or esc close |
 | visual, launcher only | v marks the app under the cursor and moves down, enter starts every marked app, esc unmarks |
+| normal, clipboard only | dd forgets the entry under the cursor |
 
 search ranks a name that starts with what you typed first, then a word inside the name, then a name that holds the letters in order. a description only matches when it contains the whole query. `Search.js` does the ranking for the pickers and the vpn list.
 
@@ -38,6 +40,10 @@ lists every desktop entry. apps you use more float up, from the usage counts bel
 ![wallpaper picker](../screenshots/shell/wallpapers.png)
 
 lists the current theme's folder, then `~/Wallpapers/dynamic`, then `~/Wallpapers`, from `hypr/scripts/wallpaper.sh list`. badges mark wallpapers that are dynamic, animated, or current. the preview shows a dynamic wallpaper already redrawn in the current theme, and an ascii animation running.
+
+### clipboard history
+
+the history `cliphist` already keeps, newest first. the preview shows the whole text, or the picture for an image. enter puts the entry back on the clipboard and pastes it into the window you were in, with ctrl + shift + v in a terminal and ctrl + v anywhere else (`hypr/scripts/clipboard.sh`). ctrl + v on its own still pastes the last thing you copied, as always.
 
 ### theme picker
 
@@ -113,7 +119,7 @@ quickshell/
 ├── Usage.qml             app usage counter
 ├── Picker.qml            the vim popup
 ├── Search.js             search ranking
-├── Launcher.qml, WallpaperPicker.qml, ThemePicker.qml
+├── Launcher.qml, WallpaperPicker.qml, ClipboardPicker.qml, ThemePicker.qml
 ├── Dashboard.qml, Card.qml
 ├── BarBackdrop.qml       the lain face under waybar
 ├── Wallpaper.qml         animated wallpaper layer

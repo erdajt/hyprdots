@@ -10,6 +10,7 @@ all in `hypr/keybinds.lua`. super is the main modifier.
 | super + e | file manager |
 | super + space | launcher |
 | super + w | wallpaper picker |
+| super + ctrl + v | clipboard history |
 | super + shift + t | theme picker |
 | super + alt + d | dashboard |
 | super + d | dismiss notifications |

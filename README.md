@@ -118,6 +118,7 @@ packages come from the official repos in one `pacman -Syu`. your existing config
 | super + space | launcher |
 | super + alt + d | dashboard |
 | super + w | wallpapers |
+| super + ctrl + v | clipboard history |
 | super + shift + t | themes |
 | super + q | terminal |
 | super + alt + l | lock |

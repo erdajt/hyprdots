@@ -5,7 +5,7 @@ import Quickshell.Wayland
 import "Search.js" as Search
 
 // A popup list over an animated ascii picture, driven like vim: it opens in insert mode to search,
-// Esc gives normal mode (j/k, gg/G, ctrl-d/u, / or i to search, v to mark), Enter or l picks, Esc again closes.
+// Esc gives normal mode (j/k, gg/G, ctrl-d/u, / or i to search, v to mark, dd to remove), Enter or l picks, Esc again closes.
 PanelWindow {
     id: picker
 
@@ -14,6 +14,7 @@ PanelWindow {
     required property var items
     property string backdrop: Quickshell.env("HOME") + "/Wallpapers/dynamic/lain-face.ascii.json"
     property bool multiple: false
+    property bool removable: false
     property Component preview: null
     property string mode: "insert"
     property string query: ""
@@ -22,6 +23,7 @@ PanelWindow {
     readonly property var current: shown[list.currentIndex] || null
 
     signal chosen(var picks)
+    signal removed(var item)
     signal dismissed
 
     function pick() {
@@ -236,7 +238,7 @@ PanelWindow {
 
         Text {
             anchors { right: parent.right; rightMargin: 20; bottom: parent.bottom; bottomMargin: 14 }
-            text: (picker.multiple ? "v mark   " : "") + "j/k move   / search   ⏎ connect   esc close"
+            text: (picker.multiple ? "v mark   " : "") + (picker.removable ? "dd remove   " : "") + "j/k move   / search   ⏎ connect   esc close"
             color: Theme.color("muted")
             font { family: heading.font.family; pixelSize: 13 }
         }
@@ -278,6 +280,12 @@ PanelWindow {
             } else if (event.text === "v" || event.text === "V") {
                 picker.mode = picker.multiple ? "visual" : picker.mode;
                 picker.mark();
+            } else if (event.text === "d" && picker.removable && picker.current) {
+                if (removing.running) {
+                    removing.stop();
+                    picker.removed(picker.current);
+                } else
+                    removing.restart();
             } else if (event.text === "q") {
                 picker.dismissed();
             }
@@ -286,6 +294,11 @@ PanelWindow {
 
         Timer {
             id: pending
+            interval: 400
+        }
+
+        Timer {
+            id: removing
             interval: 400
         }
     }
