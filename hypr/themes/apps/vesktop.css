@@ -9,6 +9,13 @@
     /* palette */
     --lain-veil: color-mix(in srgb, var(--lain-base) 85%, transparent);
     --lain-mono: "CaskaydiaCove Nerd Font", monospace;
+    /* square corners everywhere but the round avatars and pills, which use --radius-round */
+    --radius-xs: 0px;
+    --radius-sm: 0px;
+    --radius-md: 0px;
+    --radius-lg: 0px;
+    --radius-xl: 0px;
+    --radius-xxl: 0px;
 }
 
 .theme-dark,
@@ -112,6 +119,34 @@
     translate: 0 -50%;
     color: var(--lain-rose);
     font-family: var(--lain-mono);
+}
+
+/* the profile and voice strip speaks in the terminal font; a display name font of your own keeps its family */
+[class^="panels_"] {
+    --font-primary: var(--lain-mono);
+    background: var(--lain-surface);
+    border-color: var(--lain-highlight-med);
+}
+
+[class^="autocomplete_"] {
+    border: 1px solid var(--lain-highlight-med);
+    border-bottom: none;
+    border-radius: 0;
+}
+
+/* messages read like the terminal: heavy and slanted. emphasis stands upright so it still shows */
+[class*="messageContent_"] {
+    font-weight: 600;
+    font-style: italic;
+}
+
+[class*="messageContent_"] em {
+    font-style: normal;
+}
+
+/* names are bold, except the ones wearing a display name font of their own */
+[class*="username_"]:not([class*="dnsFont_"], :has([class*="dnsFont_"]), [class*="dnsFont_"] *) {
+    font-weight: 700;
 }
 
 [class*="searchBar_"] {
