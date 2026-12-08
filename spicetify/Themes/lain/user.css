@@ -22,7 +22,7 @@
 
 /* the top strip draws the face like the bar does, the main view sits over the room */
 #global-nav-bar {
-    background: linear-gradient(var(--lain-veil), var(--lain-veil)), url("lain/face.png") center / 100% auto;
+    background: linear-gradient(var(--lain-veil), var(--lain-veil)), url("lain/strip.png") center / 100% auto;
     border-bottom: 1px solid var(--spice-highlight);
 }
 

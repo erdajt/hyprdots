@@ -91,7 +91,7 @@ def spotify(theme):
     roles, themes = palettes()
     color = dict(zip(roles, themes[theme]))
     write(SPICETIFY / "color.ini", "[lain]\n" + "".join(f"{key} = {color[role]}\n" for key, role in SPICE.items()))
-    for name in ("face", "room"):
+    for name in ("strip", "room"):
         write(SPICETIFY / f"assets/lain/{name}.png", recolor((APPS / f"{name}.png").read_bytes(), themes[theme]))
     write(SPICETIFY / "assets/lain/liked.svg", LIKED.format(color["rose"]))
 
@@ -102,7 +102,7 @@ def vesktop(theme):
     roles, themes = palettes()
     colors = themes[theme]
     variables = [f"--lain-{role.replace('_', '-')}: #{value};" for role, value in zip(roles, colors)]
-    for name in ("face", "room"):
+    for name in ("face",):
         data = base64.b64encode(recolor((APPS / f"{name}.png").read_bytes(), colors)).decode()
         variables.append(f"--lain-{name}: url(data:image/png;base64,{data});")
     write(VESKTOP / "lain.css", (APPS / "vesktop.css").read_text().replace("/* palette */", "\n    ".join(variables)))
