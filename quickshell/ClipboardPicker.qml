@@ -6,7 +6,8 @@ import Quickshell.Io
 Picker {
     id: clipboard
 
-    readonly property string runtime: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+    // one file, overwritten by every image preview, so previews never pile up in memory
+    readonly property string previews: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/hyprdots-clip"
 
     title: "lain :: what the wired remembers"
     tag: "[ layer 09 ]"
@@ -69,8 +70,8 @@ Picker {
             if (!entry)
                 return;
             reader.command = entry.image
-                ? ["sh", "-c", "cliphist decode \"$1\" > \"$2\" && echo \"$2\"", "sh", entry.key, clipboard.runtime + "/hyprdots-clip-" + entry.key]
-                : ["cliphist", "decode", entry.key];
+                ? ["sh", "-c", "cliphist decode \"$1\" > \"$2\" && echo \"$2\"", "sh", entry.key, clipboard.previews]
+                : ["sh", "-c", "cliphist decode \"$1\" | head -c 4001", "sh", entry.key];
             reader.running = true;
         }
 
