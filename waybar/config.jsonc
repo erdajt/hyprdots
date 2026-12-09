@@ -6,7 +6,7 @@
     "spacing": 0,
     "modules-left": ["custom/arch", "hyprland/workspaces"],
     "modules-center": ["clock"],
-    "modules-right": ["custom/game", "custom/focus", "custom/keep-on", "custom/vpn", "pulseaudio", "group/link", "group/load", "group/gpu", "group/ram", "group/heat"],
+    "modules-right": ["custom/game", "custom/focus", "custom/keep-on", "custom/vpn", "pulseaudio", "group/link", "group/load", "group/card", "group/ram", "group/heat"],
 
     "custom/arch": {
         "format": "󰣇",
@@ -94,7 +94,8 @@
         "modules": ["cpu", "cpu#more"]
     },
 
-    "group/gpu": {
+    // not group/gpu: a group takes its name as its id, and #gpu is the reading's
+    "group/card": {
         "orientation": "inherit",
         "drawer": { "transition-duration": 200 },
         "modules": ["cffi/gpu", "cffi/gpu#more"]
@@ -128,8 +129,9 @@
         "tooltip": false
     },
 
+    // the icons are wider than their cell, each by a different amount, so the space after each is widened to leave the same gap
     "cpu": {
-        "format": " {usage}%"
+        "format": "<span letter_spacing='4608'> </span>{usage}%"
     },
 
     "cpu#more": {
@@ -140,7 +142,7 @@
     // gpu.c, built by the installer when there is an nvidia card. the path is relative to where bar.sh starts waybar, your home
     "cffi/gpu": {
         "module_path": ".config/waybar/gpu.so",
-        "format": "󰢮 {usage}%"
+        "format": "󰢮<span letter_spacing='4096'> </span>{usage}%"
     },
 
     "cffi/gpu#more": {
@@ -149,7 +151,7 @@
     },
 
     "memory": {
-        "format": "󰍛 {}%"
+        "format": "󰍛<span letter_spacing='3072'> </span>{}%"
     },
 
     "memory#more": {

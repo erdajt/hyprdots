@@ -93,8 +93,8 @@ static gboolean sample(gpointer unused) {
         for (size_t n = 0; n < G_N_ELEMENTS(names); n++)
             g_string_replace(text, names[n], values[n], 0);
         // an unchanged label would still be laid out and drawn again
-        if (strcmp(text->str, gtk_label_get_text(GTK_LABEL(self->label))) != 0)
-            gtk_label_set_text(GTK_LABEL(self->label), text->str);
+        if (strcmp(text->str, gtk_label_get_label(GTK_LABEL(self->label))) != 0)
+            gtk_label_set_markup(GTK_LABEL(self->label), text->str);
         g_string_free(text, TRUE);
     }
     return G_SOURCE_CONTINUE;
