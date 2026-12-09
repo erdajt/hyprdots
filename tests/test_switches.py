@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "hypr/scripts/switches.sh"
@@ -118,6 +119,15 @@ class VpnTests(unittest.TestCase):
 
 
 class StreamTests(unittest.TestCase):
+    def test_other_news_on_the_stream_is_not_a_status(self):
+        with tempfile.TemporaryDirectory(prefix="hyprdots-test-") as temp, \
+                patch.object(waybar_vpn, "STATE", Path(temp) / "vpn"), patch.object(waybar_vpn.signal, "pidfd_send_signal") as told:
+            waybar_vpn.publish(b'{"state":"connected","details":{"location":{"city":"Oslo"}}}', 0)
+            for news in (b'{"countries":[],"wireguard":{}}', b'{"countries":[' + b'{},' * 40000 + b'{}]}', b'["a list"]', b'7'):
+                waybar_vpn.publish(news, 0)
+            self.assertIn("oslo", (Path(temp) / "vpn").read_text())
+            self.assertEqual(told.call_count, 1)
+
     def test_two_modules_share_one_listener_that_ends_with_the_bar(self):
         with tempfile.TemporaryDirectory(prefix="hyprdots-test-") as temp:
             root = Path(temp)

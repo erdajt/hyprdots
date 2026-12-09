@@ -72,8 +72,13 @@ Card {
         command: ["mullvad", "status", "-j", "listen"]
         stdout: SplitParser {
             onRead: line => {
+                // the stream also carries mullvad's other news, like its whole relay list, most of a megabyte
+                if (line.length > 65536)
+                    return;
                 try {
-                    card.status = JSON.parse(line);
+                    const status = JSON.parse(line);
+                    if (status.state !== undefined)
+                        card.status = status;
                 } catch (error) {
                     console.warn("Could not read the mullvad status:", line);
                 }

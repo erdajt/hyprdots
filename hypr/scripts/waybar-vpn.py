@@ -20,6 +20,7 @@ OPEN = "\U000F099E"
 STATE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "hyprdots-vpn"
 REFRESH = signal.SIGRTMIN + 9
 RETRY_SECONDS = 10
+LARGEST_STATUS = 65536
 
 
 def line(status):
@@ -70,9 +71,15 @@ def die_with_parent():
 
 
 def publish(raw, waybar):
+    # the stream also carries mullvad's other news. its relay list is most of a megabyte: parsing it grows the listener for good
+    if len(raw) > LARGEST_STATUS:
+        return
     # nothing restarts the listener, so a status it cannot read must not end it
     try:
-        text = json.dumps(line(json.loads(raw)), ensure_ascii=False)
+        status = json.loads(raw)
+        if "state" not in status:
+            return
+        text = json.dumps(line(status), ensure_ascii=False)
     except (ValueError, AttributeError, TypeError) as error:
         print(f"Could not read the mullvad status {raw.decode(errors='replace').strip()}: {error}", file=sys.stderr)
         return
