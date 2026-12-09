@@ -20,7 +20,7 @@ $ ./install.sh --list
   hypr           hyprland, hyprlock and the theme switcher
   waybar         the bar
   dunst          notifications
-  terminals      ghostty and alacritty
+  terminals      ghostty and alacritty, fastfetch with the lain face
   fonts          font rendering
   wallpapers     ~/Wallpapers, keeping your own pictures
   zsh            .zshrc and zsh as your login shell

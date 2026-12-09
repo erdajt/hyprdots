@@ -17,7 +17,7 @@ declare -A DESCRIBE=(
     [hypr]="hyprland, hyprlock and the theme switcher"
     [waybar]="the bar"
     [dunst]="notifications"
-    [terminals]="ghostty and alacritty"
+    [terminals]="ghostty and alacritty, fastfetch with the lain face"
     [fonts]="font rendering"
     [wallpapers]="~/Wallpapers, keeping your own pictures"
     [zsh]=".zshrc and zsh as your login shell"
@@ -45,7 +45,7 @@ declare -A PACKAGES=(
         thunar firefox gtk3 noto-fonts noto-fonts-emoji ttf-cascadia-code-nerd"
     [waybar]="waybar"
     [dunst]="dunst"
-    [terminals]="ghostty alacritty"
+    [terminals]="ghostty alacritty fastfetch"
     [zsh]="zsh"
     [nvim]="neovim git"
     [shell]="quickshell qt6-declarative qt6-imageformats"
@@ -273,6 +273,8 @@ main() {
     chosen waybar && copy "$REPO/waybar" "$CONFIG/waybar"
     chosen dunst && copy "$REPO/dunst" "$CONFIG/dunst"
     chosen terminals && copy "$REPO/ghostty" "$CONFIG/ghostty" && copy "$REPO/alacritty" "$CONFIG/alacritty"
+    # palette.py fills this on every theme switch, once it exists
+    chosen terminals && run mkdir -p "$CONFIG/fastfetch"
     chosen fonts && copy "$REPO/fontconfig" "$CONFIG/fontconfig"
     chosen wallpapers && run mkdir -p "$HOME/Wallpapers" && run rsync -a "$REPO/Wallpapers/" "$HOME/Wallpapers/"
     chosen zsh && install_zsh

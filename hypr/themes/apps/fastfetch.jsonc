@@ -1,0 +1,33 @@
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    // the face is a picture, drawn by terminals that speak the kitty graphics protocol, as ghostty does.
+    // 18 columns by 9 lines is square in a cell twice as tall as wide
+    "logo": {
+        "type": "kitty-direct",
+        "source": "~/.config/fastfetch/lain.png",
+        "width": 18,
+        "height": 9,
+        "padding": { "top": 0, "left": 1, "right": 2 }
+    },
+    "display": {
+        "separator": " ",
+        "color": { "keys": "@rose" },
+        "key": { "width": 7 },
+        "size": { "ndigits": 1 }
+    },
+    // every line fits a terminal 49 columns wide, half a 1080p screen at this font size
+    "modules": [
+        { "type": "os", "key": "os", "format": "{name}" },
+        { "type": "kernel", "key": "kern", "format": "{release}" },
+        { "type": "wm", "key": "wm", "format": "{pretty-name} {version}" },
+        { "type": "shell", "key": "shell", "format": "{pretty-name} {version}" },
+        { "type": "custom", "key": "theme", "format": "@theme" },
+        { "type": "cpu", "key": "cpu", "format": "{name}" },
+        { "type": "gpu", "key": "gpu", "hideType": "integrated", "format": "{name}" },
+        { "type": "memory", "key": "mem", "format": "{used} / {total}" },
+        { "type": "disk", "key": "disk", "folders": "/", "format": "{size-free} free ({size-percentage})" },
+        { "type": "uptime", "key": "up" },
+        { "type": "packages", "key": "pkgs", "format": "{all}" },
+        { "type": "colors", "symbol": "circle", "paddingLeft": 6 }
+    ]
+}

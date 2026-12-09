@@ -29,6 +29,14 @@ super + shift + a / d lowers and raises the focused terminal's opacity, through 
 
 ghostty starts in your home folder, with a block cursor that does not blink, no quit confirmations, resize overlays or notification toasts. its font is CaskaydiaCove Nerd Font, semibold italic, from `ttf-cascadia-code-nerd`, and needs ghostty 1.3 or newer.
 
+## fastfetch
+
+`fastfetch` prints the lain face next to eleven lines: os, kernel, wm, shell, theme, cpu, gpu, memory, free disk, uptime and packages. every line fits a terminal 49 columns wide, half a 1080p screen at this font size.
+
+the face is a real picture, 41 KB, drawn through the kitty graphics protocol. ghostty speaks it; alacritty does not and leaves the space empty. a run takes 4 ms. nothing starts it for you: add `fastfetch` to the end of `~/.zshrc` if every new terminal should open with it.
+
+`hypr/scripts/palette.py` writes `~/.config/fastfetch/lain.png` and `config.jsonc` on every theme switch, from `hypr/themes/apps/fetch.png` and `fastfetch.jsonc`. edit the template, not the written file. a `config.jsonc` of your own is left alone.
+
 ## ghostty on systemd 262
 
 ghostty 1.3.1's service fails to start on systemd 262. `systemd/user/app-com.mitchellh.ghostty.service.d/compat.conf` sets `Type=simple`; the installer copies it.

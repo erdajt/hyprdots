@@ -35,7 +35,10 @@ sudo pacman -Rns discord spotify
 python3 art/cells_apng.py ~/Wallpapers/dynamic/lain-face.ascii.json hypr/themes/apps/strip.png --crop 0,28,240,8
 python3 art/cells_apng.py ~/Wallpapers/dynamic/lain-face.ascii.json hypr/themes/apps/face.png
 python3 art/cells_apng.py ~/Wallpapers/dynamic/lain-room.ascii.json hypr/themes/apps/room.png
+python3 art/cells_apng.py ~/Wallpapers/dynamic/lain-face.ascii.json hypr/themes/apps/fetch.png --crop 60,4,120,60 --still
 ```
+
+the last one is the face for [fastfetch](terminals.md#fastfetch): `--still` keeps the first frame as a plain png.
 
 recoloring one for a theme only swaps its 48 byte palette, so a theme switch stays instant. `palette.py` then writes:
 

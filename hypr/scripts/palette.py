@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Recolor the lock screen, the ly login screen, gtk, spotify, vesktop and brave's new tab for a theme from hypr/themes/palettes.json."""
+"""Recolor the lock screen, the ly login screen, gtk, spotify, vesktop, brave's new tab and fastfetch for a theme from hypr/themes/palettes.json."""
 import argparse
 import base64
 import json
@@ -23,8 +23,9 @@ SPICETIFY = Path(os.environ.get("SPICETIFY_THEME", Path.home() / ".config/spicet
 VESKTOP = Path(os.environ.get("VESKTOP_THEMES", Path.home() / ".config/vesktop/themes"))
 GTK = Path(os.environ.get("GTK_CONFIG", Path.home() / ".config"))
 BRAVE = Path(os.environ.get("BRAVE_CONFIG", Path.home() / ".config/BraveSoftware/Brave-Browser"))
+FETCH = Path(os.environ.get("FASTFETCH_CONFIG", Path.home() / ".config/fastfetch"))
 GAME = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "hyprdots-game"
-GTK_MARK = "/* written by hypr/scripts/palette.py on every theme switch */\n"
+MARK = "/* written by hypr/scripts/palette.py on every theme switch */\n"
 SPICE = {"text": "text", "subtext": "subtle", "main": "base", "main-elevated": "surface", "highlight": "overlay",
          "highlight-elevated": "highlight_med", "sidebar": "base", "player": "base", "card": "surface",
          "shadow": "base", "selected-row": "text", "button": "rose", "button-active": "rose",
@@ -146,11 +147,11 @@ def gtk(theme):
     }
     for folder, palette in versions.items():
         css = GTK / folder / "gtk.css"
-        if css.exists() and not css.read_text().startswith(GTK_MARK):
+        if css.exists() and not css.read_text().startswith(MARK):
             print(f"palette.py: leaving {css} alone, it was not written by hyprdots", file=sys.stderr)
             continue
         template = (APPS / f"{folder.replace('-', '').replace('.0', '')}.css").read_text()
-        write(css, GTK_MARK + template.replace("/* palette */\n", palette))
+        write(css, MARK + template.replace("/* palette */\n", palette))
 
 
 def brave(theme):
@@ -167,8 +168,23 @@ def brave(theme):
     write(preferences, json.dumps(data, separators=(",", ":")))
 
 
+def fetch(theme):
+    """Fastfetch's face in the theme's colors, and its config with the key color and the theme's name."""
+    if not FETCH.is_dir():
+        return
+    roles, themes = palettes()
+    color = dict(zip(roles, themes[theme]))
+    write(FETCH / "lain.png", recolor((APPS / "fetch.png").read_bytes(), themes[theme]))
+    config = FETCH / "config.jsonc"
+    if config.exists() and not config.read_text().startswith(MARK):
+        print(f"palette.py: leaving {config} alone, it was not written by hyprdots", file=sys.stderr)
+        return
+    template = (APPS / "fastfetch.jsonc").read_text().replace("@theme", theme)
+    write(config, MARK + re.sub(r"@(\w+)", lambda match: "#" + color[match[1]], template))
+
+
 def main():
-    steps = (lock, ly, gtk, spotify, vesktop, brave)
+    steps = (lock, ly, gtk, spotify, vesktop, brave, fetch)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("theme")
     parser.add_argument("--only", choices=[step.__name__ for step in steps], help="recolor just this")

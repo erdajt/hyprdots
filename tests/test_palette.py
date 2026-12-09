@@ -106,7 +106,7 @@ class AppTests(unittest.TestCase):
         self.spicetify = self.home / ".config/spicetify/Themes/lain"
         self.vesktop = self.home / ".config/vesktop/themes"
         self.env = dict(os.environ, HOME=str(self.home), LY_COLORS=str(self.home / "no-ly"))
-        for name in ("SPICETIFY_THEME", "VESKTOP_THEMES", "GTK_CONFIG", "BRAVE_CONFIG"):
+        for name in ("SPICETIFY_THEME", "VESKTOP_THEMES", "GTK_CONFIG", "BRAVE_CONFIG", "FASTFETCH_CONFIG"):
             self.env.pop(name, None)
 
     def switch(self, theme):
@@ -172,6 +172,31 @@ class AppTests(unittest.TestCase):
         self.assertEqual(mine.read_text(), "window { color: red; }\n")
         self.assertIn("leaving", result.stderr)
         self.assertTrue((self.home / ".config/gtk-4.0/gtk.css").exists())
+
+    def test_fastfetch_takes_the_theme_once_it_is_set_up(self):
+        fetch = self.home / ".config/fastfetch"
+        self.switch("nord")
+        self.assertFalse(fetch.exists())
+        fetch.mkdir()
+        self.switch("nord")
+        colors = dict(zip(self.data["roles"], self.data["themes"]["nord"]))
+        config = (fetch / "config.jsonc").read_text()
+        self.assertIn(f'"keys": "#{colors["rose"]}"', config)
+        self.assertIn('"format": "nord"', config)
+        parsed = json.loads(re.sub(r"^\s*(//.*|/\*.*\*/)$", "", config, flags=re.M))
+        self.assertEqual(parsed["logo"]["type"], "kitty-direct")
+        palette, frames = self.palette_of((fetch / "lain.png").read_bytes())
+        self.assertEqual(frames, 1)
+        self.assertEqual(bytes(palette).hex(), "".join(self.data["themes"]["nord"]))
+
+    def test_fastfetch_config_of_your_own_is_left_alone(self):
+        mine = self.home / ".config/fastfetch/config.jsonc"
+        mine.parent.mkdir(parents=True)
+        mine.write_text('{ "modules": ["os"] }\n')
+        result = subprocess.run([sys.executable, self.home / ".config/hypr/scripts/palette.py", "nord"],
+                                env=self.env, capture_output=True, text=True, check=True)
+        self.assertEqual(mine.read_text(), '{ "modules": ["os"] }\n')
+        self.assertIn("leaving", result.stderr)
 
     def test_brave_new_tab_takes_the_terminal_background_while_closed(self):
         brave = self.home / ".config/BraveSoftware/Brave-Browser"

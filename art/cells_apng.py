@@ -40,11 +40,15 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--crop", type=lambda text: tuple(map(int, text.split(","))),
                         help="left,top,columns,lines of the grid to keep")
+    parser.add_argument("--still", action="store_true", help="only the first frame, as a plain png")
     args = parser.parse_args()
     drawn, duration = frames(args.cells, args.crop)
     palette = [channel for color in console_art.PLAIN.palette for channel in bytes.fromhex(color)]
     for image in drawn:
         image.putpalette(palette)
+    if args.still:
+        drawn[0].save(args.output, "PNG", optimize=True)
+        return
     drawn[0].save(args.output, "PNG", save_all=True, append_images=drawn[1:], duration=duration, loop=0,
                   optimize=True)
 
