@@ -19,7 +19,7 @@ class BarTests(unittest.TestCase):
         bin_dir.mkdir()
         self.log = self.root / "log"
         for name in ("pkill", "setsid"):
-            (bin_dir / name).write_text(f'#!/bin/sh\necho "{name} $*" >> "{self.log}"\n')
+            (bin_dir / name).write_text(f'#!/bin/sh\necho "{name} $* in $(pwd)" >> "{self.log}"\n')
             (bin_dir / name).chmod(0o755)
         for tool in ("bash", "cat"):
             (bin_dir / tool).symlink_to(shutil.which(tool))
@@ -42,6 +42,21 @@ class BarTests(unittest.TestCase):
     def test_login_shows_it_again(self):
         self.bar("toggle")
         self.assertEqual(self.bar("start"), ("on", True))
+
+    def test_waybar_starts_from_home_where_the_gpu_module_path_points(self):
+        subprocess.run([ROOT / "hypr/scripts/bar.sh"], env=self.env, cwd="/", check=True)
+        self.assertIn(f"setsid -f waybar in {self.root}", self.log.read_text())
+
+    @unittest.skipUnless(shutil.which("cc") and shutil.which("pkg-config") and subprocess.run(
+        ["pkg-config", "--exists", "gtk+-3.0", "json-glib-1.0"]).returncode == 0, "needs a compiler and the gtk headers")
+    def test_gpu_module_builds_with_the_interface_waybar_loads(self):
+        flags = subprocess.run(["pkg-config", "--cflags", "--libs", "gtk+-3.0", "json-glib-1.0"],
+                               capture_output=True, text=True, check=True).stdout.split()
+        module = self.root / "gpu.so"
+        subprocess.run(["cc", "-Wall", "-Wextra", "-Werror", "-shared", "-fPIC", "-o", module, ROOT / "waybar/gpu.c", *flags], check=True)
+        symbols = subprocess.run(["nm", "-D", "--defined-only", module], capture_output=True, text=True, check=True).stdout
+        for name in ("wbcffi_version", "wbcffi_init", "wbcffi_deinit"):
+            self.assertIn(f" {name}\n", symbols)
 
     def test_rejects_unknown_commands(self):
         result = subprocess.run([ROOT / "hypr/scripts/bar.sh", "polybar"], env=self.env, capture_output=True)

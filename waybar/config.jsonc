@@ -6,7 +6,7 @@
     "spacing": 0,
     "modules-left": ["custom/arch", "hyprland/workspaces"],
     "modules-center": ["clock"],
-    "modules-right": ["custom/game", "custom/focus", "custom/keep-on", "custom/vpn", "pulseaudio", "group/link", "group/load", "group/ram", "group/heat"],
+    "modules-right": ["custom/game", "custom/focus", "custom/keep-on", "custom/vpn", "pulseaudio", "group/link", "group/load", "group/gpu", "group/ram", "group/heat"],
 
     "custom/arch": {
         "format": "󰣇",
@@ -94,6 +94,12 @@
         "modules": ["cpu", "cpu#more"]
     },
 
+    "group/gpu": {
+        "orientation": "inherit",
+        "drawer": { "transition-duration": 200 },
+        "modules": ["cffi/gpu", "cffi/gpu#more"]
+    },
+
     "group/ram": {
         "orientation": "inherit",
         "drawer": { "transition-duration": 200 },
@@ -129,6 +135,17 @@
     "cpu#more": {
         "format": "{avg_frequency:0.1f}GHz  load {load:0.2f}",
         "tooltip": false
+    },
+
+    // gpu.c, built by the installer when there is an nvidia card. the path is relative to where bar.sh starts waybar, your home
+    "cffi/gpu": {
+        "module_path": ".config/waybar/gpu.so",
+        "format": "󰢮 {usage}%"
+    },
+
+    "cffi/gpu#more": {
+        "module_path": ".config/waybar/gpu.so",
+        "format": "{temperature}°  {memory}G  {power}W"
     },
 
     "memory": {

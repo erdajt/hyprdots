@@ -157,6 +157,18 @@ install_zsh() {
     [[ "$(getent passwd "$USER" | cut -d: -f7)" == */zsh ]] || run chsh -s /usr/bin/zsh
 }
 
+install_bar_gpu() {
+    # nvml comes with the nvidia driver. without the module waybar leaves the gpu reading out and says so
+    [[ -e /usr/lib/libnvidia-ml.so.1 ]] || return 0
+    if ! command -v cc > /dev/null || ! pkg-config --exists gtk+-3.0 json-glib-1.0 2> /dev/null; then
+        echo "No gpu reading in the bar: building it needs gcc and pkgconf" >&2
+        return 0
+    fi
+    # the flags are many words, so word splitting is wanted here
+    # shellcheck disable=SC2046
+    run cc -O2 -shared -fPIC -o "$CONFIG/waybar/gpu.so" "$REPO/waybar/gpu.c" $(pkg-config --cflags --libs gtk+-3.0 json-glib-1.0)
+}
+
 install_gtk() {
     local settings="$CONFIG/gtk-3.0/settings.ini"
     backup_once "$settings"
@@ -271,6 +283,7 @@ main() {
     chosen hypr && copy "$REPO/systemd/user" "$CONFIG/systemd/user"
     chosen hypr && install_gtk
     chosen waybar && copy "$REPO/waybar" "$CONFIG/waybar"
+    chosen waybar && install_bar_gpu
     chosen dunst && copy "$REPO/dunst" "$CONFIG/dunst"
     chosen terminals && copy "$REPO/ghostty" "$CONFIG/ghostty" && copy "$REPO/alacritty" "$CONFIG/alacritty"
     # palette.py fills this on every theme switch, once it exists

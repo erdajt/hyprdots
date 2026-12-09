@@ -13,5 +13,7 @@ esac
 echo "$bar" > "$STATE"
 pkill -x waybar || true
 if [[ "$bar" == on ]]; then
+    # the gpu module's path in the config is relative to here
+    cd "$HOME"
     setsid -f waybar > /dev/null 2>&1
 fi

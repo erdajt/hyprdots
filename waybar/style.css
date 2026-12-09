@@ -74,13 +74,15 @@ tooltip label {
 #pulseaudio,
 #network,
 #cpu,
+#gpu,
 #memory,
 #temperature {
     padding: 0 10px;
     color: @subtle;
 }
 
-.drawer-child {
+.drawer-child,
+.drawer-child #gpu {
     padding-left: 0;
 }
 
@@ -123,6 +125,10 @@ tooltip label {
 
 #cpu {
     color: @pine;
+}
+
+#gpu {
+    color: @iris;
 }
 
 #memory {
