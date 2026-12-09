@@ -89,10 +89,12 @@ waybar draws the base color at 90% over the animated lain face, which `quickshel
 - focus: click to silence notifications, again to let them back. same switch as the dashboard
 - awake or the moon: keep on. click to never lock when idle
 - the vpn: the city or `exposed`. click to connect or disconnect, right click for the dashboard and its globe
+- the network, cpu, memory and temperature: hover one and its details slide out. address and speeds, frequency and load, used memory and swap, ssd and ram temperature
+- the clock: hover for the calendar. scroll over it to move through the months, right click for the whole year, middle click to come back to today
 
 `hypr/scripts/switches.sh` sets game, focus and keep on for the bar and the dashboard alike and tells both, so neither polls. `hypr/scripts/waybar-vpn.py` follows mullvad with one listener for every screen's bar. the strip under the bar stops on a screen showing a fullscreen window.
 
-`waybar/style.css` is the whole look and every `waybar/themes/*.css` only defines colors, so one change restyles all seven themes. the temperature reads the amd `k10temp` sensor; on intel point `hwmon-path-abs` in `waybar/config.jsonc` at the `coretemp` device under `/sys/devices/platform/coretemp.0/hwmon`.
+`waybar/style.css` is the whole look and every `waybar/themes/*.css` only defines colors, so one change restyles all seven themes. the temperature reads the amd `k10temp` sensor; on intel point `hwmon-path-abs` in `waybar/config.jsonc` at the `coretemp` device under `/sys/devices/platform/coretemp.0/hwmon`. the ram temperature in the drawer reads this board's `spd5118` sensor the same way; a path that does not exist only leaves that one reading out.
 
 ## a dynamic wallpaper
 

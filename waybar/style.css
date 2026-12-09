@@ -80,6 +80,10 @@ tooltip label {
     color: @subtle;
 }
 
+.drawer-child {
+    padding-left: 0;
+}
+
 #custom-game.off,
 #custom-focus.off,
 #custom-keep-on.off {
